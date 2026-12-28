@@ -1,6 +1,6 @@
 import { BackHandler, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, Image as ImageIcon } from "lucide-react-native";
 
@@ -11,13 +11,14 @@ import { saveImagePermanently } from "../src/utils/saveImagePermanently";
 export default function AddNote() {
   const router = useRouter();
 
-  const close = () => {
+  const close = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
       return;
     }
-    router.replace("/(tabs)/home");
-  };
+
+    router.replace("/(tabs)");
+  }, [router]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -25,10 +26,10 @@ export default function AddNote() {
       () => {
         close();
         return true;
-      },
+      }
     );
     return () => subscription.remove();
-  }, []);
+  }, [close]);
 
   const openGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -37,7 +38,6 @@ export default function AddNote() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      allowsMultipleSelection: true,
       allowsEditing: true,
       quality: 1,
     });
@@ -54,10 +54,6 @@ export default function AddNote() {
     } catch (error) {
       console.error("IMAGE SAVE FAILED:", error);
     }
-  };
-
-  const openCamera = () => {
-    router.replace("/camera");
   };
 
   return (
@@ -82,12 +78,12 @@ export default function AddNote() {
               Choose from gallery
             </Text>
             <Text className="mt-1 font-mono text-[10px] text-light-muted dark:text-dark-muted">
-              PICK ONE OR MORE PHOTOS
+              PICK A PHOTO
             </Text>
           </View>
         </Pressable>
         <Pressable
-          onPress={openCamera}
+          onPress={() => router.replace("/camera")}
           accessibilityRole="button"
           accessibilityLabel="Take a photo"
           className="mt-4 h-[80px] flex-row items-center rounded-[22px] bg-light-card px-3 dark:bg-dark-card"

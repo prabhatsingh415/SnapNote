@@ -19,9 +19,17 @@ export interface QueueItem {
 export const useQueue = () => {
   const db = useSQLiteContext();
 
+  const print = () => {
+    const data = db.getAllSync<QueueItem>("SELECT * FROM sync_queue");
+    console.log("yo ha queue", data);
+  };
+  print();
   const pushQueue = async ({ noteId, operation, payload }: NoteParam) => {
     const id = Crypto.randomUUID();
     const now = Date.now();
+
+    console.log("payload 🌐🌐🌐🌐🌐🌐🌐🌐", payload);
+    console.log("OPPP 🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️🧑‍⚕️", operation);
 
     await db.runAsync(
       `INSERT INTO sync_queue

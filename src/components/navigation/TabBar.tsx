@@ -1,4 +1,4 @@
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import {
   Bookmark,
   LayoutGrid,
@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 type TabBarProps = {
   state: {
     index: number;
-    routes: Array<{ name: string }>;
+    routes: { name: string }[];
   };
 };
 
@@ -33,11 +33,11 @@ export default function TabBar({ state }: TabBarProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Library"
-          onPress={() => router.replace("/(tabs)/home")}
+          onPress={() => router.replace("/(tabs)")}
           className="h-12 w-12 items-center justify-center rounded-full"
         >
           <LayoutGrid
-            color={iconColor(currentRoute === "home")}
+            color={iconColor(currentRoute === "index")}
             size={24}
             strokeWidth={1.9}
           />

@@ -13,7 +13,7 @@ export default function Switch({ value, onValueChange, label }: SwitchProps) {
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
-      className={`h-[32px] w-[52px] justify-center rounded-full ${
+      className={`h-[32px] w-[52px] justify-center rounded-full border border-gray-300 dark:border-zinc-600  ${
         value ? "bg-accent" : "bg-light-card dark:bg-dark-card"
       }`}
     >

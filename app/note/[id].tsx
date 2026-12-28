@@ -1,10 +1,6 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import {
-  useFocusEffect,
-  useLocalSearchParams,
-  useRouter,
-} from "expo-router";
+import { ActivityIndicator } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useNotes } from "../../src/db/useNotes";

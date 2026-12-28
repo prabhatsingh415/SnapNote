@@ -20,7 +20,7 @@ export default function Search() {
   const matchingNotes = notes.filter(
     (note) =>
       note.title.toLowerCase().includes(normalizedQuery) ||
-      (note.description ?? "").toLowerCase().includes(normalizedQuery),
+      (note.description ?? "").toLowerCase().includes(normalizedQuery)
   );
 
   useFocusEffect(
@@ -30,7 +30,7 @@ export default function Search() {
         setNotes(data);
         setLoading(false);
       });
-    }, [getNotes]),
+    }, [getNotes])
   );
 
   return (
@@ -69,7 +69,7 @@ export default function Search() {
           ) : (
             <View className="flex-1 items-center justify-center px-5">
               <Text className="text-center font-bricolage-medium text-[16px] text-light-muted dark:text-dark-muted">
-                No notes match "{trimmedQuery}"
+                No notes match &quot;{trimmedQuery}&quot;
               </Text>
             </View>
           )}

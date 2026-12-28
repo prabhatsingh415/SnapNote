@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Image, Text, View } from "react-native";
 
 type AnimatedSplashProps = {
@@ -10,7 +10,7 @@ export default function AnimatedSplash({
   onFinish,
   duration = 1600,
 }: AnimatedSplashProps) {
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -40,7 +40,10 @@ export default function AnimatedSplash({
       </Text>
       <View className="absolute bottom-[72px] flex-row gap-[10px]">
         {[0, 1, 2].map((item) => (
-          <View key={item} className="h-[10px] w-[10px] rounded-full bg-accent" />
+          <View
+            key={item}
+            className="h-[10px] w-[10px] rounded-full bg-accent"
+          />
         ))}
       </View>
     </Animated.View>

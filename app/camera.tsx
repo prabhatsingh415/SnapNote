@@ -15,6 +15,14 @@ import CameraPermissionView from "../src/components/camera/CameraPermissionView"
 import ShutterButton from "../src/components/camera/ShutterButton";
 import IconButton from "../src/components/ui/IconButton";
 import { saveImagePermanently } from "../src/utils/saveImagePermanently";
+import ImageCompressor from "../src/components/camera/ImageCompressor";
+import useSettingsStore from "../src/store/settingsStore";
+
+const qualityMap = {
+  low: { quality: 0.5 },
+  medium: { quality: 0.7 },
+  high: { quality: 0.9 },
+};
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -23,12 +31,13 @@ export default function CameraScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { photoQuality } = useSettingsStore();
 
   const close = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/(tabs)/home");
+      router.replace("/(tabs)");
     }
   };
 
@@ -37,8 +46,15 @@ export default function CameraScreen() {
     setBusy(true);
 
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.8 });
-      const imageUri = await saveImagePermanently(photo.uri);
+      const { quality } = qualityMap[photoQuality];
+
+      const photo = await cameraRef.current.takePictureAsync({
+        quality,
+      });
+
+      // Compress based on settings
+      const processed = await ImageCompressor(photo.uri);
+      const imageUri = await saveImagePermanently(processed);
 
       router.replace({
         pathname: "/create/new-note",

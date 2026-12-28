@@ -41,7 +41,7 @@ export default function TermsScreen() {
       <Section number="05" title="Acceptable Use">
         You agree not to use SnapNote to upload, store, transmit, or distribute
         content that is unlawful, fraudulent, abusive, threatening, malicious,
-        or that infringes another person's rights.
+        or that infringes another person&apos;s rights.
         {"\n\n"}
         You must not attempt to interfere with the operation or security of
         SnapNote, gain unauthorized access to accounts or systems, or use the
@@ -85,10 +85,10 @@ export default function TermsScreen() {
       </Section>
 
       <Section number="11" title="Disclaimer">
-        SnapNote is provided on an "as available" and "as is" basis to the
-        extent permitted by applicable law. We make no guarantees that the
-        service will meet every requirement or always operate without
-        interruption or errors.
+        SnapNote is provided on an &quot;as available&quot; and &quot;as
+        is&quot; basis to the extent permitted by applicable law. We make no
+        guarantees that the service will meet every requirement or always
+        operate without interruption or errors.
       </Section>
 
       <Section number="12" title="Limitation of Liability">

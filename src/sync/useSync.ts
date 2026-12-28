@@ -15,14 +15,14 @@ export const useSync = () => {
   const db = useSQLiteContext();
   const { changeStatusToSynced } = useNotes();
   const { getQueue, popQueue, incrementRetryCounter } = useQueue();
-
   const { wifiOnly, autoSync } = useSettingsStore();
 
   const canSync =
+    autoSync &&
     networkState.isConnected &&
     networkState.isInternetReachable &&
     (!wifiOnly || networkState.type === "WIFI");
-  // Process ONE queue item
+
   const processQueueItem = async (item: QueueItem) => {
     try {
       const payload = item.payload ? JSON.parse(item.payload) : null;
@@ -31,17 +31,14 @@ export const useSync = () => {
         case Operation.CREATE:
           await createNoteOnBackend(payload);
           break;
-
         case Operation.UPDATE:
           await updateNoteOnBackend(item.noteId, payload);
           break;
-
         case Operation.DELETE:
           await deleteNoteOnBackend(item.noteId);
           break;
       }
 
-      // Backend success
       await db.withTransactionAsync(async () => {
         if (
           item.operation === Operation.CREATE ||
@@ -55,29 +52,25 @@ export const useSync = () => {
       return true;
     } catch (error) {
       console.log(`Sync failed for queue item ${item.id}`, error);
-
       return false;
     }
   };
 
   const sync = async () => {
-    if (!canSync) {
-      return;
-    }
+    if (!canSync) return;
 
     const queue = await getQueue();
+    if (queue.length === 0) return;
+
+    console.log("SYNC: queue size", queue.length);
 
     for (const item of queue) {
       const success = await processQueueItem(item);
-
       if (!success) {
         await incrementRetryCounter(item.id);
       }
     }
   };
 
-  return {
-    sync,
-    canSync,
-  };
+  return { sync, canSync };
 };

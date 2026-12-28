@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -8,9 +9,8 @@ import {
   View,
 } from "react-native";
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Screen from "../../src/components/ui/Screen";
 import IconButton from "../../src/components/ui/IconButton";
@@ -20,6 +20,9 @@ import PrimaryButton from "../../src/components/ui/PrimaryButton";
 import { useNotes } from "../../src/db/useNotes";
 import { saveImagePermanently } from "../../src/utils/saveImagePermanently";
 import { noteSchema } from "../../src/validation/noteValidation";
+import ImageCompressor from "../../src/components/camera/ImageCompressor";
+import { saveToGallery } from "../../src/utils/saveToGallery";
+import useSettingsStore from "../../src/store/settingsStore";
 
 export default function NewNote() {
   const { imageUri, noteId } = useLocalSearchParams<{
@@ -75,17 +78,38 @@ export default function NewNote() {
     };
   }, [editNoteId, getNoteById]);
 
+  //Save separate copy to phone gallery
+  const handleGallerySave = async (uri: string) => {
+    const { saveToGallery: enabled } = useSettingsStore.getState();
+
+    if (!enabled || !uri) return;
+
+    try {
+      const saved = await saveToGallery(uri);
+      console.log("Gallery saved:", saved);
+    } catch (error) {
+      console.log("Gallery save failed:", error);
+    }
+  };
+
   const changePhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
+    const selected = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
     });
 
-    if (result.canceled) return;
+    if (selected.canceled) return;
 
-    const permanentUri = await saveImagePermanently(result.assets[0].uri);
+    try {
+      const compressed = await ImageCompressor(selected.assets[0].uri);
+      const permanentUri = await saveImagePermanently(compressed);
 
-    setPhoto(permanentUri);
+      setPhoto(permanentUri);
+    } catch (error) {
+      console.log("Photo processing error:", error);
+
+      Alert.alert("Error", "Unable to process photo.");
+    }
   };
 
   const save = async () => {
@@ -119,7 +143,10 @@ export default function NewNote() {
         ...updatedNote,
         imageUri: photo,
       });
-      router.replace("/(tabs)/home");
+
+      await handleGallerySave(photo);
+
+      router.replace("/(tabs)");
     }
   };
 
@@ -189,42 +216,6 @@ export default function NewNote() {
               }}
             />
           ) : null}
-          <Text className="absolute left-4 top-4 font-mono text-[12px] text-white">
-            NO.015
-          </Text>
-          {!photo ? (
-            <Pressable
-              onPress={changePhoto}
-              accessibilityRole="button"
-              accessibilityLabel="Add photo"
-              className="absolute inset-0 items-center justify-center"
-            >
-              <Text className="font-bricolage-bold text-[16px] text-light-muted dark:text-dark-muted">
-                Add photo
-              </Text>
-            </Pressable>
-          ) : null}
-          <Image
-            source={{ uri: photo }}
-            resizeMode="cover"
-            onLoad={() => console.log("NEW NOTE IMAGE LOADED:", photo)}
-            onError={(event) =>
-              console.log(
-                "NEW NOTE IMAGE ERROR:",
-                event.nativeEvent.error,
-                photo
-              )
-            }
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              bottom: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-            }}
-          />
 
           <Pressable
             onPress={changePhoto}
@@ -271,27 +262,11 @@ export default function NewNote() {
             </Text>
           ) : null}
         </View>
-        <View className="mt-4 flex-row gap-3">
-          {photo ? (
-            <Image
-              source={{ uri: photo }}
-              className="h-[56px] w-[56px] rounded-[14px]"
-            />
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add another photo"
-            onPress={changePhoto}
-            className="h-[56px] w-[56px] items-center justify-center rounded-[14px] border border-dashed border-light-muted dark:border-dark-muted"
-          >
-            <Plus size={24} className="text-light-muted dark:text-dark-muted" />
-          </Pressable>
-        </View>
       </ScrollView>
       <PrimaryButton
         label={isEditing ? "Save changes" : "Save note"}
         onPress={save}
-        className="absolute bottom-[60px] left-5 right-5"
+        className="absolute bottom-[120px] left-5 right-5"
       />
     </Screen>
   );

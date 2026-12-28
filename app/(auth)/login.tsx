@@ -1,12 +1,17 @@
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
-import { Image, Pressable, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  Text,
+  View,
+  useColorScheme as useDeviceColorScheme,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import useThemeStore from "../../src/store/themeStore";
 import { XLogo } from "../../src/components/auth/XLogo";
 import { GoogleLogo } from "../../src/components/auth/GoogleLogo";
-import { useColorScheme as useDeviceColorScheme } from "react-native";
+import SignIn from "../../src/googleAuth/auth";
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -15,6 +20,7 @@ export default function AuthScreen() {
 
   const theme =
     selectedTheme === "system" ? (deviceTheme ?? "dark") : selectedTheme;
+  console.log("Selected Theme:", selectedTheme);
 
   return (
     <SafeAreaView className="flex-1 bg-light-bg dark:bg-dark-bg">
@@ -63,7 +69,7 @@ export default function AuthScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Continue with Google"
-          onPress={() => router.replace("/(tabs)/home")}
+          onPress={() => SignIn()}
           className="h-[54px] items-center justify-start flex-row gap-8  px-12 rounded-full bg-light-fg dark:bg-dark-fg"
         >
           <GoogleLogo />

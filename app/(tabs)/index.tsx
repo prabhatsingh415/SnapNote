@@ -1,5 +1,12 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  ScrollView,
+  Text,
+  View,
+  useColorScheme as useDeviceColorScheme,
+} from "react-native";
 import { useFocusEffect } from "expo-router";
 import Screen from "../../src/components/ui/Screen";
 import Chip from "../../src/components/ui/Chip";
@@ -8,7 +15,6 @@ import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useThemeStore from "../../src/store/themeStore";
-import { useColorScheme as useDeviceColorScheme } from "react-native";
 import EmptyIllustration from "../../src/components/ui/EmptyIllustration";
 import { filterPinned } from "../../src/utils/filterPinned";
 
