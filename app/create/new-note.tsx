@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as MediaLibrary from "expo-media-library/legacy";
@@ -91,7 +91,7 @@ export default function NewNote() {
   }, [editNoteId, getNoteById]);
 
   //Save separate copy to phone gallery
-  const handleGallerySave = async (uri: string) => {
+  const handleGallerySave = useCallback(async (uri: string) => {
     const { saveToGallery: enabled } = useSettingsStore.getState();
 
     if (!enabled || !uri) return;
@@ -116,7 +116,7 @@ export default function NewNote() {
     } catch {
       toast.info("Note saved, but gallery export failed.");
     }
-  };
+  }, []);
 
   useEffect(() => {
     const subscription = AppState.addEventListener(
@@ -218,7 +218,7 @@ export default function NewNote() {
       <Screen>
         <View className="flex-1 items-center justify-center px-5">
           {isLoadingEdit ? (
-            <Loader message="Loading your note for editing...”" overlay />
+            <Loader message="Loading your note for editing..." overlay />
           ) : (
             <ErrorCard
               visible={!!loadError || !!changePhotoError || !!saveError}

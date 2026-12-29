@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ToastState, ToastType } from "../types/uiProp";
+import { ToastState } from "../types/uiProp";
 
 let nextId = 1;
 

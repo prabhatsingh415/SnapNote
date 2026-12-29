@@ -85,7 +85,7 @@ export type FieldProps = TextInputProps & {
   label: string;
 };
 
-export type PermissionType = "camera" | "gallery" | "save-photo";
+type PermissionType = "camera" | "gallery" | "save-photo";
 
 export type PermissionRequiredProps = {
   type: PermissionType;

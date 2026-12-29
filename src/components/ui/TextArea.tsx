@@ -1,4 +1,4 @@
-import { Text, TextInput, TextInputProps } from "react-native";
+import { Text, TextInput } from "react-native";
 import { TextAreaProps } from "../../types/uiProp";
 
 export default function TextArea({ label, ...props }: TextAreaProps) {

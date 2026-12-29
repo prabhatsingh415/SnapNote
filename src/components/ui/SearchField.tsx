@@ -1,4 +1,4 @@
-import { Pressable, TextInput, TextInputProps, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { Search, X } from "lucide-react-native";
 import { SearchFieldProps } from "../../types/uiProp";
 

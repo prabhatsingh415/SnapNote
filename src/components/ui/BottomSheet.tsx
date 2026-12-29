@@ -1,4 +1,3 @@
-import { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { BottomSheetProps } from "../../types/uiProp";
 

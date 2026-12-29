@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { AuthState } from "../types/Auth";
+import { AuthState } from "../types/auth";
 
 const useAuthStore = create<AuthState>((set) => ({
   session: null,
