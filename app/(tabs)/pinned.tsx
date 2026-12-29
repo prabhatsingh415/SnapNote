@@ -4,11 +4,10 @@ import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
-import Screen from "../../src/components/ui/Screen";
+import { Loader, Screen } from "../../src/components/ui";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
-import { filterPinned } from "../../src/utils/filterPinned";
-import Loader from "../../src/components/ui/Loader";
+import { filterPinned } from "../../src/utils";
 
 export default function PinnedNotes() {
   const { getNotes } = useNotes();

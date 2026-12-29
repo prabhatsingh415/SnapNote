@@ -7,16 +7,18 @@ import {
   useColorScheme as useDeviceColorScheme,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import Screen from "../../src/components/ui/Screen";
-import Chip from "../../src/components/ui/Chip";
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useThemeStore from "../../src/store/themeStore";
-import EmptyIllustration from "../../src/components/ui/EmptyIllustration";
-import { filterPinned } from "../../src/utils/filterPinned";
-import Loader from "../../src/components/ui/Loader";
+import { filterPinned } from "../../src/utils";
+import {
+  Chip,
+  Screen,
+  Loader,
+  EmptyIllustration,
+} from "../../src/components/ui";
 
 const Home = () => {
   const insets = useSafeAreaInsets();

@@ -6,13 +6,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 
 import ShutterButton from "../src/components/camera/ShutterButton";
-import IconButton from "../src/components/ui/IconButton";
-import { saveImagePermanently } from "../src/utils/saveImagePermanently";
+import { saveImagePermanently } from "../src/utils";
 import ImageCompressor from "../src/components/camera/ImageCompressor";
 import useSettingsStore from "../src/store/settingsStore";
-import ErrorCard from "../src/components/ui/ErrorCard";
-import Loader from "../src/components/ui/Loader";
-import PermissionRequired from "../src/components/ui/PermissionRequired";
+import {
+  ErrorCard,
+  IconButton,
+  Loader,
+  PermissionRequired,
+} from "../src/components/ui";
 
 const qualityMap = {
   low: { quality: 0.5 },

@@ -1,5 +1,5 @@
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { supabase } from "../utils/supabase";
+import { supabase } from "../utils";
 
 GoogleSignin.configure({
   webClientId: process.env.EXPO_PUBLIC_WEBCLIENTID,

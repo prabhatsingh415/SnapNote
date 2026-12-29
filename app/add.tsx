@@ -3,12 +3,13 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, Image as ImageIcon } from "lucide-react-native";
-
-import BottomSheet from "../src/components/ui/BottomSheet";
-import SecondaryButton from "../src/components/ui/SecondaryButton";
-import { saveImagePermanently } from "../src/utils/saveImagePermanently";
-import ErrorCard from "../src/components/ui/ErrorCard";
-import PermissionRequired from "../src/components/ui/PermissionRequired";
+import { saveImagePermanently } from "../src/utils";
+import {
+  BottomSheet,
+  SecondaryButton,
+  ErrorCard,
+  PermissionRequired,
+} from "../src/components/ui";
 
 export default function AddNote() {
   const router = useRouter();

@@ -1,4 +1,4 @@
-import { supabase } from "../utils/supabase";
+import { supabase } from "../utils";
 import { NotePayload } from "../types/note";
 const BUCKET = "note-images";
 

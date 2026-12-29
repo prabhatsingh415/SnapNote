@@ -108,7 +108,7 @@ export default function LegalScreen({
           <Text
             className={`mt-1 font-bricolage-bold text-[13px] text-light-fg dark:text-dark-fg`}
           >
-            October 2026
+            December 2026
           </Text>
         </View>
 

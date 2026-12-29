@@ -4,11 +4,9 @@ import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
-import SearchField from "../../src/components/ui/SearchField";
-import Screen from "../../src/components/ui/Screen";
+import { SearchField, Screen, Loader } from "../../src/components/ui";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
-import Loader from "../../src/components/ui/Loader";
 
 export default function Search() {
   const insets = useSafeAreaInsets();

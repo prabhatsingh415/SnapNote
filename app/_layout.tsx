@@ -20,11 +20,10 @@ import useThemeStore from "../src/store/themeStore";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { migrateDB } from "../src/db/migration";
 import SyncManager from "../src/sync/SyncManager";
-import { supabase } from "../src/utils/supabase";
 import useAuthStore from "../src/store/AuthStore";
+import { supabase } from "../src/utils";
 import ProtectedRoute from "../src/components/auth/ProtectedRoute";
-import ErrorCard from "../src/components/ui/ErrorCard";
-import Toast from "../src/components/ui/Toast";
+import { ErrorCard, Toast } from "../src/components/ui";
 
 SplashScreen.preventAutoHideAsync();
 

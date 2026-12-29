@@ -12,8 +12,7 @@ import useThemeStore from "../../src/store/themeStore";
 import { GoogleLogo } from "../../src/components/auth/GoogleLogo";
 import SignIn from "../../src/googleAuth/auth";
 import { useState } from "react";
-import ErrorCard from "../../src/components/ui/ErrorCard";
-import Loader from "../../src/components/ui/Loader";
+import { ErrorCard, Loader } from "../../src/components/ui";
 
 export default function AuthScreen() {
   const [loading, setLoading] = useState<boolean>(false);

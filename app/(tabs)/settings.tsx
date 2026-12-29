@@ -1,20 +1,21 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-
-import Screen from "../../src/components/ui/Screen";
+import {
+  Screen,
+  SegmentedControl,
+  Switch,
+  ErrorCard,
+} from "../../src/components/ui";
 import SettingsGroup from "../../src/components/settings/SettingsGroup";
 import SettingsRow from "../../src/components/settings/SettingsRow";
-import SegmentedControl from "../../src/components/ui/SegmentedControl";
-import Switch from "../../src/components/ui/Switch";
 import useThemeStore from "../../src/store/themeStore";
 import useSettingsStore from "../../src/store/settingsStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { supabase } from "../../src/utils/supabase";
+import { supabase } from "../../src/utils";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import useAuthStore from "../../src/store/AuthStore";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import ErrorCard from "../../src/components/ui/ErrorCard";
 import { useSync } from "../../src/sync/useSync";
 import { toast } from "../../src/store/toastStore";
 

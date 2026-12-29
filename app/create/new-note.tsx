@@ -11,22 +11,22 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as MediaLibrary from "expo-media-library/legacy";
-
-import Screen from "../../src/components/ui/Screen";
-import IconButton from "../../src/components/ui/IconButton";
-import Field from "../../src/components/ui/Field";
-import TextArea from "../../src/components/ui/TextArea";
-import PrimaryButton from "../../src/components/ui/PrimaryButton";
+import {
+  Screen,
+  IconButton,
+  Field,
+  TextArea,
+  PrimaryButton,
+  Loader,
+  ErrorCard,
+  PermissionRequired,
+} from "../../src/components/ui";
 import { useNotes } from "../../src/db/useNotes";
-import { saveImagePermanently } from "../../src/utils/saveImagePermanently";
+import { saveImagePermanently, saveToGallery } from "../../src/utils";
 import { noteSchema } from "../../src/validation/noteValidation";
 import ImageCompressor from "../../src/components/camera/ImageCompressor";
-import { saveToGallery } from "../../src/utils/saveToGallery";
 import useSettingsStore from "../../src/store/settingsStore";
-import Loader from "../../src/components/ui/Loader";
-import ErrorCard from "../../src/components/ui/ErrorCard";
 import { toast } from "../../src/store/toastStore";
-import PermissionRequired from "../../src/components/ui/PermissionRequired";
 
 export default function NewNote() {
   const { imageUri, noteId } = useLocalSearchParams<{

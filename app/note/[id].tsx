@@ -6,7 +6,7 @@ import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import NoteDetail from "../../src/components/note/NoteDetail";
 import AppText from "../../src/components/general/AppText";
-import Loader from "../../src/components/ui/Loader";
+import { Loader } from "../../src/components/ui";
 
 export default function NoteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
