@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,12 +8,13 @@ import Screen from "../../src/components/ui/Screen";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import { filterPinned } from "../../src/utils/filterPinned";
+import Loader from "../../src/components/ui/Loader";
 
 export default function PinnedNotes() {
   const { getNotes } = useNotes();
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const pinnedNotes = filterPinned(notes);
 
   useFocusEffect(
@@ -23,7 +24,7 @@ export default function PinnedNotes() {
         setNotes(data);
         setLoading(false);
       });
-    }, [getNotes]),
+    }, [getNotes])
   );
 
   return (
@@ -35,13 +36,13 @@ export default function PinnedNotes() {
           paddingBottom: insets.bottom + 72 + 16 + 24,
         }}
       >
-        <View className="px-5">
+        <View className="px-5 my-5 mb-8">
           <Text className="font-bricolage-bold text-[46px] leading-[46px] tracking-[-0.035em] text-light-fg dark:text-dark-fg">
             Pinned
           </Text>
         </View>
         {loading ? (
-          <ActivityIndicator className="mt-10 text-light-fg dark:text-dark-fg" />
+          <Loader message="Loading notes..." overlay />
         ) : pinnedNotes.length > 0 ? (
           <PhotoGrid notes={pinnedNotes} />
         ) : (

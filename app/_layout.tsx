@@ -23,6 +23,8 @@ import SyncManager from "../src/sync/SyncManager";
 import { supabase } from "../src/utils/supabase";
 import useAuthStore from "../src/store/AuthStore";
 import ProtectedRoute from "../src/components/auth/ProtectedRoute";
+import ErrorCard from "../src/components/ui/ErrorCard";
+import Toast from "../src/components/ui/Toast";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,27 +34,27 @@ export default function RootLayout() {
     BricolageGrotesque_700Bold,
   });
   const [dmMonoLoaded] = useDMMonoFonts({ DMMono_400Regular });
-  const fontsLoaded = bricolageLoaded && dmMonoLoaded;
+  const { setColorScheme } = useColorScheme();
 
   const theme = useThemeStore((state) => state.theme);
-  const session = useAuthStore((state) => state.session);
   const isLoading = useAuthStore((state) => state.isLoading);
   const setSession = useAuthStore((state) => state.setSession);
   const setLoading = useAuthStore((state) => state.setLoading);
 
-  const { setColorScheme } = useColorScheme();
+  const fontsLoaded = bricolageLoaded && dmMonoLoaded;
 
-  useEffect(() => {
-    setColorScheme(theme);
-  }, [theme, setColorScheme]);
-
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const onLayout = useCallback(() => {
     if (fontsLoaded) {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded]);
+
+  useEffect(() => {
+    setColorScheme(theme);
+  }, [theme, setColorScheme]);
 
   useEffect(() => {
     let mounted = true;
@@ -69,8 +71,8 @@ export default function RootLayout() {
         if (mounted) {
           setSession(session);
         }
-      } catch (error) {
-        console.log("Session initialization error:", error);
+      } catch {
+        setError("Failed to initialize authentication. Please try again.");
       } finally {
         if (mounted) {
           setLoading(false);
@@ -83,10 +85,7 @@ export default function RootLayout() {
     // Listen for login, logout and token refresh events
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log("AUTH EVENT:", event);
-      console.log("SESSION:", !!session);
-
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (mounted) {
         setSession(session);
       }
@@ -107,13 +106,6 @@ export default function RootLayout() {
   if (!fontsLoaded || isLoading) {
     return null;
   }
-
-  const isLoggedIn = !!session;
-  console.log("ROOT LAYOUT:", {
-    session: !!session,
-    isLoggedIn,
-    isLoading,
-  });
 
   return (
     <SQLiteProvider databaseName="SnapNoteDB" onInit={migrateDB}>
@@ -141,7 +133,16 @@ export default function RootLayout() {
           {showSplash && (
             <AnimatedSplash onFinish={() => setShowSplash(false)} />
           )}
+          {
+            <ErrorCard
+              visible={!!error}
+              message={error ?? ""}
+              redirectTo="/(tabs)"
+              onClose={() => setError(null)}
+            />
+          }
         </View>
+        <Toast />
       </SafeAreaProvider>
     </SQLiteProvider>
   );

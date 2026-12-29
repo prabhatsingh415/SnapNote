@@ -17,9 +17,10 @@ export default function PhotoTile({
   onPress,
   displayNumber,
 }: PhotoTileProps) {
+  const [tileHeight, setTileHeight] = useState<number>(height);
+  const [imageFailed, setImageFailed] = useState<boolean>(false);
+
   const date = new Date(note.createdAt);
-  const [tileHeight, setTileHeight] = useState(height);
-  const [imageFailed, setImageFailed] = useState(false);
   const meta = `NO.${String(displayNumber).padStart(3, "0")} · ${String(
     date.getDate()
   ).padStart(
@@ -59,9 +60,7 @@ export default function PhotoTile({
           resizeMode="cover"
           className="absolute inset-0 h-full w-full"
           style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
-          onError={(event) => {
-            console.log("IMAGE LOAD ERROR:", event.nativeEvent.error);
-            console.log("IMAGE URI:", note.imageUri);
+          onError={() => {
             setImageFailed(true);
           }}
         />
@@ -78,12 +77,7 @@ export default function PhotoTile({
           className="absolute right-3 top-3 h-7 w-7 items-center justify-center rounded-full"
           style={{ backgroundColor: "rgba(15,16,13,.55)" }}
         >
-          <Bookmark
-            size={14}
-            strokeWidth={2}
-            color="#3DDC84"
-            fill="#3DDC84"
-          />
+          <Bookmark size={14} strokeWidth={2} color="#3DDC84" fill="#3DDC84" />
         </View>
       ) : null}
       <View className="absolute bottom-[11px] left-3 right-3">

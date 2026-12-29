@@ -41,7 +41,6 @@ const uploadPhoto = async (userId: string, noteId: string, uri: string) => {
 };
 
 export const createNoteOnBackend = async (payload: NotePayload) => {
-  console.log("Created at Backend 😭😭😭😭😭😭😭😭😭😭😭😭😭");
   const userId = await getUserId();
 
   const imagePath = isLocalFile(payload.imageUri)
@@ -72,7 +71,6 @@ export const updateNoteOnBackend = async (
   id: string,
   payload: Partial<NotePayload>
 ) => {
-  console.log("Updated At Backend 🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉");
   const userId = await getUserId();
 
   const changes: Record<string, unknown> = {
@@ -97,7 +95,6 @@ export const updateNoteOnBackend = async (
 };
 
 export const deleteNoteOnBackend = async (id: string) => {
-  console.log("DEleted At Backend ✖️✖️✖️✖️✖️✖️✖️✖️✖️");
   const userId = await getUserId();
 
   const { error } = await supabase.from("notes").delete().eq("id", id);

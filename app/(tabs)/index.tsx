@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   ScrollView,
   Text,
@@ -17,29 +16,47 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useThemeStore from "../../src/store/themeStore";
 import EmptyIllustration from "../../src/components/ui/EmptyIllustration";
 import { filterPinned } from "../../src/utils/filterPinned";
+import Loader from "../../src/components/ui/Loader";
 
 const Home = () => {
-  const { getNotes } = useNotes();
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [filter, setFilter] = useState("All");
-  const [loading, setLoading] = useState(true);
   const insets = useSafeAreaInsets();
-
-  const selectedTheme = useThemeStore((state) => state.theme);
   const deviceTheme = useDeviceColorScheme();
 
-  const theme =
-    selectedTheme === "system" ? (deviceTheme ?? "light") : selectedTheme;
-  const displayedNotes = filter === "Pinned" ? filterPinned(notes) : notes;
+  const selectedTheme = useThemeStore((state) => state.theme);
+  const { getNotes } = useNotes();
+
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [filter, setFilter] = useState<string | null>("All");
+  const [recentAsOf, setRecentAsOf] = useState<number | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useFocusEffect(
     useCallback(() => {
+      setRecentAsOf(Date.now());
       getNotes().then((data) => {
         setNotes(data);
         setLoading(false);
       });
     }, [getNotes])
   );
+
+  const theme =
+    selectedTheme === "system" ? (deviceTheme ?? "light") : selectedTheme;
+  const recentCutoff =
+    recentAsOf === null ? null : recentAsOf - 7 * 24 * 60 * 60 * 1000;
+  const displayedNotes =
+    filter === "Pinned"
+      ? filterPinned(notes)
+      : filter === "Recent"
+        ? notes.filter(
+            (note) =>
+              recentCutoff !== null &&
+              recentAsOf !== null &&
+              note.createdAt >= recentCutoff &&
+              note.createdAt <= recentAsOf
+          )
+        : notes;
+
   return (
     <Screen>
       <ScrollView
@@ -77,16 +94,27 @@ const Home = () => {
               key={label}
               label={label}
               selected={filter === label}
-              onPress={() => setFilter(label)}
+              onPress={() => {
+                if (label === "Recent") {
+                  setRecentAsOf(Date.now());
+                }
+                setFilter(label);
+              }}
             />
           ))}
         </View>
         {loading ? (
-          <ActivityIndicator className="mt-10 text-light-fg dark:text-dark-fg" />
+          <Loader message="Loading notes..." overlay className="mt-[300px]" />
         ) : filter === "Pinned" && displayedNotes.length === 0 ? (
           <View className="mt-12 flex-1 items-center justify-center px-5">
             <Text className="text-center font-bricolage-medium text-[16px] text-light-muted dark:text-dark-muted">
               No pinned notes yet
+            </Text>
+          </View>
+        ) : filter === "Recent" && displayedNotes.length === 0 ? (
+          <View className="mt-12 flex-1 items-center justify-center px-5">
+            <Text className="text-center font-bricolage-medium text-[16px] text-light-muted dark:text-dark-muted">
+              No recent notes
             </Text>
           </View>
         ) : displayedNotes.length > 0 ? (

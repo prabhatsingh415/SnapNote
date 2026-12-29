@@ -1,22 +1,18 @@
-import { useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Linking, StyleSheet, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 
-import CameraPermissionView from "../src/components/camera/CameraPermissionView";
 import ShutterButton from "../src/components/camera/ShutterButton";
 import IconButton from "../src/components/ui/IconButton";
 import { saveImagePermanently } from "../src/utils/saveImagePermanently";
 import ImageCompressor from "../src/components/camera/ImageCompressor";
 import useSettingsStore from "../src/store/settingsStore";
+import ErrorCard from "../src/components/ui/ErrorCard";
+import Loader from "../src/components/ui/Loader";
+import PermissionRequired from "../src/components/ui/PermissionRequired";
 
 const qualityMap = {
   low: { quality: 0.5 },
@@ -27,11 +23,27 @@ const qualityMap = {
 export default function CameraScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+
   const cameraRef = useRef<CameraView>(null);
-  const [permission, requestPermission] = useCameraPermissions();
-  const [cameraReady, setCameraReady] = useState(false);
-  const [busy, setBusy] = useState(false);
   const { photoQuality } = useSettingsStore();
+
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener(
+      "change",
+      async (nextAppState) => {
+        if (nextAppState === "active") {
+          await getPermission();
+        }
+      }
+    );
+
+    return () => subscription.remove();
+  }, [getPermission]);
 
   const close = () => {
     if (router.canGoBack()) {
@@ -60,27 +72,24 @@ export default function CameraScreen() {
         pathname: "/create/new-note",
         params: { imageUri: encodeURIComponent(imageUri) },
       });
-    } catch {
-      Alert.alert("Couldn't take the photo", "Please try again.");
+    } catch (error) {
+      console.log(error);
+      setError("Failed to capture the photo. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
   if (!permission) {
-    return (
-      <View className="flex-1 items-center justify-center bg-light-bg dark:bg-dark-bg">
-        <ActivityIndicator />
-      </View>
-    );
+    return <Loader message="Loading permissions." overlay />;
   }
 
   if (!permission.granted) {
     return (
-      <CameraPermissionView
+      <PermissionRequired
+        type="camera"
         canAskAgain={permission.canAskAgain}
         onAllow={requestPermission}
-        onOpenSettings={() => Linking.openSettings()}
         onClose={close}
       />
     );
@@ -111,6 +120,13 @@ export default function CameraScreen() {
         <ShutterButton onPress={capture} disabled={busy || !cameraReady} />
         <View className="h-12 w-12" />
       </View>
+
+      <ErrorCard
+        visible={!!error}
+        message={error ?? ""}
+        redirectTo="/(tabs)"
+        onClose={() => setError(null)}
+      />
     </View>
   );
 }

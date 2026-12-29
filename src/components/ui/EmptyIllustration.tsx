@@ -38,11 +38,7 @@ export default function EmptyIllustration({
   scheme,
 }: EmptyIllustrationProps) {
   const [progress] = useState(() => new Animated.Value(0));
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-  }, []);
+  const [reduceMotion, setReduceMotion] = useState<boolean>(false);
 
   const interpolations = useMemo(() => {
     return {
@@ -57,6 +53,10 @@ export default function EmptyIllustration({
       }),
     };
   }, [progress]);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+  }, []);
 
   useEffect(() => {
     if (reduceMotion) {

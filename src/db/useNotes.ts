@@ -71,16 +71,19 @@ export const useNotes = () => {
   }, [db]);
 
   // READ ONE
-  const getNoteById = useCallback(async (id: string): Promise<Note | null> => {
-    const note = await db.getFirstAsync<StoredNote>(
-      `SELECT *
+  const getNoteById = useCallback(
+    async (id: string): Promise<Note | null> => {
+      const note = await db.getFirstAsync<StoredNote>(
+        `SELECT *
        FROM notes
        WHERE id = ?`,
-      id
-    );
+        id
+      );
 
-    return note ? mapNote(note) : null;
-  }, [db]);
+      return note ? mapNote(note) : null;
+    },
+    [db]
+  );
 
   const setPinned = async (id: string, pinned: boolean) => {
     await db.runAsync(
@@ -154,16 +157,18 @@ export const useNotes = () => {
     });
   };
 
-  const changeStatusToSynced = async (id: string) => {
-    await db.runAsync(
-      `UPDATE notes
-             SET status = ?
-             WHERE id = ?`,
-      SyncStatus.SYNCED,
-      id
-    );
-  };
-
+  const changeStatusToSynced = useCallback(
+    async (id: string) => {
+      await db.runAsync(
+        `UPDATE notes
+       SET status = ?
+       WHERE id = ?`,
+        SyncStatus.SYNCED,
+        id
+      );
+    },
+    [db]
+  );
   return {
     createNote,
     getNotes,

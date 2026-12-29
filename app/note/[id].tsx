@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -7,6 +6,7 @@ import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import NoteDetail from "../../src/components/note/NoteDetail";
 import AppText from "../../src/components/general/AppText";
+import Loader from "../../src/components/ui/Loader";
 
 export default function NoteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,7 +15,7 @@ export default function NoteDetailScreen() {
   const { getNoteById } = useNotes();
 
   const [note, setNote] = useState<Note | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,7 +47,7 @@ export default function NoteDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-light-bg dark:bg-dark-bg">
-        <ActivityIndicator />
+        <Loader message="Loading note..." overlay />
       </SafeAreaView>
     );
   }

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 
 import Screen from "../../src/components/ui/Screen";
@@ -13,11 +13,17 @@ import { supabase } from "../../src/utils/supabase";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import useAuthStore from "../../src/store/AuthStore";
 import { useRouter } from "expo-router";
+import { useState } from "react";
+import ErrorCard from "../../src/components/ui/ErrorCard";
+import { useSync } from "../../src/sync/useSync";
+import { toast } from "../../src/store/toastStore";
 
 export default function Settings() {
-  const { theme, setTheme } = useThemeStore();
-  const user = useAuthStore((state) => state.session?.user);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { sync } = useSync();
+
+  const user = useAuthStore((state) => state.session?.user);
   const {
     autoSync,
     wifiOnly,
@@ -30,18 +36,46 @@ export default function Settings() {
     setCompressPhotos,
     setPhotoQuality,
   } = useSettingsStore();
-  const insets = useSafeAreaInsets();
+
+  const [error, setError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState<boolean>(false);
+  const [showSyncInfo, setShowSyncInfo] = useState<boolean>(false);
+  const { theme, setTheme } = useThemeStore();
 
   const handleLogout = async () => {
     try {
       const { error } = await supabase.auth.signOut();
       await GoogleSignin.signOut();
       if (error) throw error;
-    } catch (error) {
-      console.log("Logout error:", error);
+    } catch {
+      setError("Failed to log out. Please try again.");
+      return;
     }
   };
 
+  const handleManualSync = async () => {
+    setSyncError(null);
+
+    try {
+      setSyncing(true);
+
+      const result = await sync(true);
+
+      if (result === "already_synced") {
+        toast.info("All your notes are already synced!");
+      } else if (result === "synced") {
+        toast.success("Notes synced successfully!");
+      } else {
+        setSyncError("Failed to sync. Please try again.");
+      }
+    } catch {
+      setSyncError("Failed to sync. Please try again.");
+    } finally {
+      setSyncing(false);
+      setShowSyncInfo(false);
+    }
+  };
   return (
     <Screen>
       <ScrollView
@@ -167,6 +201,19 @@ export default function Settings() {
           />
         </SettingsGroup>
 
+        {/* Sync Now */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sync Now"
+          disabled={syncing}
+          onPress={handleManualSync}
+          className="h-[48px] items-center justify-center rounded-full border border-yellow-300 my-8"
+        >
+          <Text className="font-bricolage-bold text-[16px] text-yellow-300 ">
+            {syncing ? "Syncing..." : "Sync Now"}
+          </Text>
+        </Pressable>
+
         {/* LOGOUT */}
         <Pressable
           accessibilityRole="button"
@@ -179,6 +226,42 @@ export default function Settings() {
           </Text>
         </Pressable>
       </ScrollView>
+      <ErrorCard
+        visible={!!error || !!syncError}
+        message={error ?? syncError ?? ""}
+        onClose={() => {
+          setError(null);
+          setSyncError(null);
+        }}
+      />
+
+      <Modal
+        visible={showSyncInfo}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSyncInfo(false)}
+      >
+        <View className="flex-1 justify-center bg-black/60 px-6">
+          <View className="rounded-3xl bg-light-sheet dark:bg-dark-sheet p-6 gap-4">
+            <Text className="text-xl font-bricolage-bold text-light-fg dark:text-dark-fg">
+              Syncing your notes
+            </Text>
+
+            <Text className="text-light-fg dark:text-dark-fg">
+              This may take a moment. You can continue working on your notes.
+            </Text>
+
+            <Pressable
+              onPress={() => setShowSyncInfo(false)}
+              className="rounded-full bg-yellow-300 p-4 items-center"
+            >
+              <Text className="font-bricolage-bold text-black">
+                Continue working
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }

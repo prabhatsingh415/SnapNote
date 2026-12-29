@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,20 +8,16 @@ import SearchField from "../../src/components/ui/SearchField";
 import Screen from "../../src/components/ui/Screen";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
+import Loader from "../../src/components/ui/Loader";
 
 export default function Search() {
-  const { getNotes } = useNotes();
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState("");
+
+  const { getNotes } = useNotes();
+
+  const [query, setQuery] = useState<string>("");
   const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const trimmedQuery = query.trim();
-  const normalizedQuery = trimmedQuery.toLowerCase();
-  const matchingNotes = notes.filter(
-    (note) =>
-      note.title.toLowerCase().includes(normalizedQuery) ||
-      (note.description ?? "").toLowerCase().includes(normalizedQuery)
-  );
+  const [loading, setLoading] = useState<boolean>(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -31,6 +27,15 @@ export default function Search() {
         setLoading(false);
       });
     }, [getNotes])
+  );
+
+  const trimmedQuery = query.trim();
+  const normalizedQuery = trimmedQuery.toLowerCase();
+
+  const matchingNotes = notes.filter(
+    (note) =>
+      note.title.toLowerCase().includes(normalizedQuery) ||
+      (note.description ?? "").toLowerCase().includes(normalizedQuery)
   );
 
   return (
@@ -63,7 +68,11 @@ export default function Search() {
               </Text>
             </View>
           ) : loading ? (
-            <ActivityIndicator className="mt-10 text-light-fg dark:text-dark-fg" />
+            <Loader
+              message="Searching for your Note..."
+              overlay
+              className="mb-[150px]"
+            />
           ) : matchingNotes.length > 0 ? (
             <PhotoGrid notes={matchingNotes} />
           ) : (

@@ -1,16 +1,16 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  ActivityIndicator,
-  Alert,
+  AppState,
   Image,
   Pressable,
   ScrollView,
   Text,
   View,
 } from "react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
+import * as MediaLibrary from "expo-media-library/legacy";
 
 import Screen from "../../src/components/ui/Screen";
 import IconButton from "../../src/components/ui/IconButton";
@@ -23,6 +23,10 @@ import { noteSchema } from "../../src/validation/noteValidation";
 import ImageCompressor from "../../src/components/camera/ImageCompressor";
 import { saveToGallery } from "../../src/utils/saveToGallery";
 import useSettingsStore from "../../src/store/settingsStore";
+import Loader from "../../src/components/ui/Loader";
+import ErrorCard from "../../src/components/ui/ErrorCard";
+import { toast } from "../../src/store/toastStore";
+import PermissionRequired from "../../src/components/ui/PermissionRequired";
 
 export default function NewNote() {
   const { imageUri, noteId } = useLocalSearchParams<{
@@ -33,12 +37,20 @@ export default function NewNote() {
   const { createNote, getNoteById, updateNote } = useNotes();
   const editNoteId = Array.isArray(noteId) ? noteId[0] : noteId;
   const isEditing = Boolean(editNoteId);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [titleError, setTitleError] = useState("");
-  const [descriptionError, setDescriptionError] = useState("");
-  const [isLoadingEdit, setIsLoadingEdit] = useState(isEditing);
-  const [loadError, setLoadError] = useState("");
+
+  const [title, setTitle] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [titleError, setTitleError] = useState<string>("");
+  const [descriptionError, setDescriptionError] = useState<string>("");
+  const [loadError, setLoadError] = useState<string>("");
+  const [changePhotoError, setChangePhotoError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isLoadingEdit, setIsLoadingEdit] = useState<boolean>(isEditing);
+  const [savePermission, setSavePermission] = useState<{
+    canAskAgain: boolean;
+    uri: string;
+  } | null>(null);
+  const openedSaveSettings = useRef(false);
 
   const [photo, setPhoto] = useState(
     Array.isArray(imageUri) ? (imageUri[0] ?? "") : (imageUri ?? "")
@@ -60,10 +72,10 @@ export default function NewNote() {
         setTitle(note.title);
         setDescription(note.description ?? "");
         setPhoto(note.imageUri ?? "");
-      } catch (error) {
+      } catch {
         if (active) {
           setLoadError(
-            error instanceof Error ? error.message : "Unable to load note."
+            "Failed to load the note for editing. Please try again."
           );
         }
       } finally {
@@ -85,30 +97,77 @@ export default function NewNote() {
     if (!enabled || !uri) return;
 
     try {
-      const saved = await saveToGallery(uri);
-      console.log("Gallery saved:", saved);
-    } catch (error) {
-      console.log("Gallery save failed:", error);
+      const result = await saveToGallery(uri);
+
+      if (result.status === "permission-denied") {
+        setSavePermission({
+          canAskAgain: result.canAskAgain,
+          uri,
+        });
+        return;
+      }
+
+      if (result.status === "error") {
+        toast.info("Note saved, but gallery export failed.");
+        return;
+      }
+
+      setSavePermission(null);
+    } catch {
+      toast.info("Note saved, but gallery export failed.");
     }
   };
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener(
+      "change",
+      async (nextAppState) => {
+        if (
+          nextAppState !== "active" ||
+          !openedSaveSettings.current ||
+          !savePermission
+        ) {
+          return;
+        }
+
+        openedSaveSettings.current = false;
+
+        try {
+          const permission = await MediaLibrary.getPermissionsAsync(false, [
+            "photo",
+          ]);
+
+          if (!permission.granted) return;
+
+          await handleGallerySave(savePermission.uri);
+          router.replace("/(tabs)");
+        } catch {
+          toast.info("Note saved, but gallery export failed.");
+
+          setSavePermission(null);
+          router.replace("/(tabs)");
+        }
+      }
+    );
+
+    return () => subscription.remove();
+  }, [savePermission, handleGallerySave, router]);
+
   const changePhoto = async () => {
-    const selected = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-    });
-
-    if (selected.canceled) return;
-
     try {
+      const selected = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+      });
+
+      if (selected.canceled) return;
+
       const compressed = await ImageCompressor(selected.assets[0].uri);
       const permanentUri = await saveImagePermanently(compressed);
 
       setPhoto(permanentUri);
-    } catch (error) {
-      console.log("Photo processing error:", error);
-
-      Alert.alert("Error", "Unable to process photo.");
+    } catch {
+      setChangePhotoError("Failed to change the photo. Please try again.");
     }
   };
 
@@ -135,41 +194,56 @@ export default function NewNote() {
       imageUri: photo || undefined,
     };
 
-    if (editNoteId) {
-      await updateNote(editNoteId, updatedNote);
-      router.back();
-    } else {
-      await createNote({
-        ...updatedNote,
-        imageUri: photo,
-      });
+    try {
+      if (editNoteId) {
+        await updateNote(editNoteId, updatedNote);
+        router.back();
+      } else {
+        await createNote({
+          ...updatedNote,
+          imageUri: photo,
+        });
 
-      await handleGallerySave(photo);
+        await handleGallerySave(photo);
 
-      router.replace("/(tabs)");
+        router.replace("/(tabs)");
+      }
+    } catch {
+      setSaveError("Failed to save the note. Please try again.");
     }
   };
 
-  if (isLoadingEdit || loadError) {
+  if (isLoadingEdit || loadError || changePhotoError || saveError) {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center px-5">
           {isLoadingEdit ? (
-            <ActivityIndicator />
+            <Loader message="Loading your note for editing...”" overlay />
           ) : (
-            <>
-              <Text className="text-center font-bricolage-medium text-[16px] text-light-fg dark:text-dark-fg">
-                {loadError}
-              </Text>
-              <PrimaryButton
-                label="Go back"
-                onPress={() => router.back()}
-                className="mt-5 w-full"
-              />
-            </>
+            <ErrorCard
+              visible={!!loadError || !!changePhotoError || !!saveError}
+              message={loadError || changePhotoError || saveError || ""}
+              redirectTo="/(tabs)"
+              onClose={() => {
+                setLoadError("");
+                setChangePhotoError(null);
+                setSaveError(null);
+              }}
+            />
           )}
         </View>
       </Screen>
+    );
+  }
+
+  if (savePermission) {
+    return (
+      <PermissionRequired
+        type="save-photo"
+        canAskAgain={savePermission.canAskAgain}
+        onAllow={() => handleGallerySave(savePermission.uri)}
+        onClose={() => setSavePermission(null)}
+      />
     );
   }
 
@@ -197,14 +271,6 @@ export default function NewNote() {
             <Image
               source={{ uri: photo }}
               resizeMode="cover"
-              onLoad={() => console.log("NEW NOTE IMAGE LOADED:", photo)}
-              onError={(event) =>
-                console.log(
-                  "NEW NOTE IMAGE ERROR:",
-                  event.nativeEvent.error,
-                  photo
-                )
-              }
               style={{
                 position: "absolute",
                 top: 0,

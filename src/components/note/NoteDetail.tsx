@@ -1,5 +1,4 @@
 import {
-  Alert,
   Image,
   ScrollView,
   Share,
@@ -23,6 +22,7 @@ import {
   Share as ShareIcon,
   X,
 } from "lucide-react-native";
+import ErrorCard from "../ui/ErrorCard";
 
 type NoteDetailProps = {
   note: Note;
@@ -32,17 +32,12 @@ type NoteDetailProps = {
 
 export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
   const { deleteNote, getNotes, setPinned } = useNotes();
-  const [displayNumber, setDisplayNumber] = useState(1);
-  const [previewVisible, setPreviewVisible] = useState(false);
-  const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
-  const [pinned, setPinnedState] = useState(note.pinned);
-
-  const date = new Date(note.createdAt);
-  const meta = `NO.${String(displayNumber).padStart(3, "0")} · ${String(
-    date.getDate()
-  ).padStart(2, "0")} ${date
-    .toLocaleString("en", { month: "short" })
-    .toUpperCase()} ${date.getFullYear()}`;
+  const [displayNumber, setDisplayNumber] = useState<number>(1);
+  const [previewVisible, setPreviewVisible] = useState<boolean>(false);
+  const [deleteDialogVisible, setDeleteDialogVisible] =
+    useState<boolean>(false);
+  const [pinned, setPinnedState] = useState<boolean>(note.pinned);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getNotes().then((notes) => {
@@ -55,6 +50,13 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
     });
   }, [getNotes, note.id]);
 
+  const date = new Date(note.createdAt);
+  const meta = `NO.${String(displayNumber).padStart(3, "0")} · ${String(
+    date.getDate()
+  ).padStart(2, "0")} ${date
+    .toLocaleString("en", { month: "short" })
+    .toUpperCase()} ${date.getFullYear()}`;
+
   const remove = async () => {
     await deleteNote(note.id);
     onBack();
@@ -66,7 +68,7 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
       await setPinned(note.id, nextPinned);
       setPinnedState(nextPinned);
     } catch {
-      Alert.alert("Unable to update pin", "Please try again.");
+      setError("Failed to update pinned status. Please try again.");
     }
   };
 
@@ -149,27 +151,6 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
           {note.description}
         </Text>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mt-5"
-        >
-          {note.imageUri ? (
-            <Pressable onPress={() => setPreviewVisible(true)}>
-              <Image
-                source={{ uri: note.imageUri }}
-                className="h-[72px] w-[72px] rounded-[14px]"
-              />
-            </Pressable>
-          ) : null}
-
-          <View className="ml-3 h-[72px] w-[72px] items-center justify-center rounded-[14px] border border-light-line dark:border-dark-line">
-            <Text className="font-mono text-[12px] text-light-muted dark:text-dark-muted">
-              +2
-            </Text>
-          </View>
-        </ScrollView>
-
         <View className="-bottom-24 flex-row gap-2">
           <PrimaryButton
             label="Edit note"
@@ -217,6 +198,12 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
         confirmLabel="Delete"
         onCancel={() => setDeleteDialogVisible(false)}
         onConfirm={remove}
+      />
+
+      <ErrorCard
+        visible={!!error}
+        message={error ?? ""}
+        onClose={() => setError(null)}
       />
     </View>
   );
