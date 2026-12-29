@@ -1,11 +1,5 @@
 import { Pressable, Text } from "react-native";
-
-type SecondaryButtonProps = {
-  label: string;
-  onPress: () => void;
-  danger?: boolean;
-  className?: string;
-};
+import { SecondaryButtonProps } from "../../types/uiProp";
 
 export default function SecondaryButton({
   label,

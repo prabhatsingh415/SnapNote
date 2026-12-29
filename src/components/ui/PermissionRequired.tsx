@@ -4,8 +4,7 @@ import { Camera, Image as ImageIcon } from "lucide-react-native";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
 import { toast } from "../../store/toastStore";
-
-type PermissionType = "camera" | "gallery" | "save-photo";
+import { PermissionRequiredProps } from "../../types/uiProp";
 
 const CONFIG = {
   camera: {
@@ -34,13 +33,6 @@ const CONFIG = {
       "Photo access is turned off. You can turn it on in your phone's settings.",
   },
 } as const;
-
-type PermissionRequiredProps = {
-  type: PermissionType;
-  canAskAgain: boolean;
-  onAllow: () => void;
-  onClose: () => void;
-};
 
 export default function PermissionRequired({
   type,

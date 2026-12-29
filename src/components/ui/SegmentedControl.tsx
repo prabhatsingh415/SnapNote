@@ -1,15 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-
-type Segment<T extends string> = {
-  value: T;
-  label: string;
-};
-
-type SegmentedControlProps<T extends string> = {
-  segments: Segment<T>[];
-  value: T;
-  onChange: (value: T) => void;
-};
+import { SegmentedControlProps } from "../../types/uiProp";
 
 export default function SegmentedControl<T extends string>({
   segments,

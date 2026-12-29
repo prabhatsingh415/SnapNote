@@ -4,7 +4,8 @@ import { Check, Info, X } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import useToastStore, { ToastType } from "../../store/toastStore";
+import useToastStore from "../../store/toastStore";
+import { ToastType } from "../../types/uiProp";
 
 const VISIBLE_MS = 3000;
 

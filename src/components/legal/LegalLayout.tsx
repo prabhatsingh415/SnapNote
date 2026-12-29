@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
+import { LegalScreenProps } from "../../types/uiProp";
 export function Section({
   number,
   title,
@@ -36,14 +36,6 @@ export function Section({
     </View>
   );
 }
-
-type LegalScreenProps = {
-  title: string;
-  heading: string;
-  intro: string;
-  footerNote: string;
-  children: React.ReactNode;
-};
 
 export default function LegalScreen({
   title,

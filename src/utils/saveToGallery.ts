@@ -1,11 +1,7 @@
 import * as MediaLibrary from "expo-media-library/legacy";
+import { SaveResult } from "../types/uiProp";
 
 const ALBUM_NAME = "SnapNote";
-
-type SaveResult =
-  | { status: "success" }
-  | { status: "permission-denied"; canAskAgain: boolean }
-  | { status: "error" };
 
 export const saveToGallery = async (uri: string): Promise<SaveResult> => {
   const permission = await MediaLibrary.requestPermissionsAsync(false, [

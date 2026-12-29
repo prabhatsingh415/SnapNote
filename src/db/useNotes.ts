@@ -3,9 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import * as Crypto from "expo-crypto";
 import { Operation, SyncStatus } from "../types/migration";
 import { useQueue } from "../sync/queue";
-import { Note } from "../types/note";
-
-type StoredNote = Omit<Note, "pinned"> & { pinned: number };
+import { Note, StoredNote } from "../types/note";
 
 const mapNote = (note: StoredNote): Note => ({
   ...note,

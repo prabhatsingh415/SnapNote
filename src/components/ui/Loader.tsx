@@ -3,15 +3,10 @@ import { AccessibilityInfo, Animated, Easing, Text, View } from "react-native";
 import { useColorScheme } from "nativewind";
 
 import SnapNoteMark from "./SnapNoteMark";
+import { LoaderProps } from "../../types/uiProp";
 
 const PANEL = { light: "#FBF8F2", dark: "#181A15" } as const;
 const HALF_CYCLE_MS = 700;
-
-type LoaderProps = {
-  message?: string;
-  overlay?: boolean;
-  className?: string;
-};
 
 export default function Loader({
   message,

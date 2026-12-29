@@ -1,14 +1,5 @@
-import { ReactNode } from "react";
-import { Pressable, ViewStyle } from "react-native";
-
-type IconButtonProps = {
-  children: ReactNode;
-  onPress: () => void;
-  label: string;
-  overlay?: boolean;
-  className?: string;
-  style?: ViewStyle;
-};
+import { Pressable } from "react-native";
+import { IconButtonProps } from "../../types/uiProp";
 
 export default function IconButton({
   children,
@@ -26,7 +17,9 @@ export default function IconButton({
       className={`h-[44px] w-[44px] items-center justify-center rounded-full ${
         overlay ? "" : "bg-light-card dark:bg-dark-card"
       } ${className}`}
-      style={overlay ? [{ backgroundColor: "rgba(15,16,13,.55)" }, style] : style}
+      style={
+        overlay ? [{ backgroundColor: "rgba(15,16,13,.55)" }, style] : style
+      }
     >
       {children}
     </Pressable>

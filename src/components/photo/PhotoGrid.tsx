@@ -2,17 +2,16 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Note } from "../../types/note";
 import PhotoTile from "./PhotoTile";
-
-type PhotoGridProps = {
-  notes: Note[];
-};
+import { PhotoGridProps } from "../../types/uiProp";
 
 export default function PhotoGrid({ notes }: PhotoGridProps) {
   const router = useRouter();
   const left = notes.filter((_, index) => index % 2 === 0);
   const right = notes.filter((_, index) => index % 2 === 1);
   const creationOrder = [...notes].sort((a, b) => a.createdAt - b.createdAt);
-  const numbers = new Map(creationOrder.map((note, index) => [note.id, index + 1]));
+  const numbers = new Map(
+    creationOrder.map((note, index) => [note.id, index + 1])
+  );
 
   const tileHeight = (note: Note, index: number) =>
     [250, 160, 220, 190, 140][(index + note.title.length) % 5];

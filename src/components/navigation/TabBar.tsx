@@ -8,13 +8,7 @@ import {
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-type TabBarProps = {
-  state: {
-    index: number;
-    routes: { name: string }[];
-  };
-};
+import { TabBarProps } from "../../types/uiProp";
 
 export default function TabBar({ state }: TabBarProps) {
   const router = useRouter();

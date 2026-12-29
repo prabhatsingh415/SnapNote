@@ -1,15 +1,6 @@
 import { supabase } from "../utils/supabase";
-
+import { NotePayload } from "../types/note";
 const BUCKET = "note-images";
-
-export type NotePayload = {
-  id: string;
-  title?: string;
-  description?: string | null;
-  imageUri?: string | null;
-  createdAt?: number;
-  updatedAt?: number;
-};
 
 const getUserId = async () => {
   const { data, error } = await supabase.auth.getSession();

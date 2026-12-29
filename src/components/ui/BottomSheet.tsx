@@ -1,13 +1,6 @@
 import { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-
-type BottomSheetProps = {
-  visible: boolean;
-  title?: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: ReactNode;
-};
+import { BottomSheetProps } from "../../types/uiProp";
 
 export default function BottomSheet({
   visible,

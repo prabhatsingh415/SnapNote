@@ -1,12 +1,5 @@
-import { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-
-type SettingsRowProps = {
-  label: string;
-  value?: string;
-  accessory?: ReactNode;
-  onPress?: () => void;
-};
+import { SettingsRowProps } from "../../types/settings";
 
 export default function SettingsRow({
   label,
@@ -16,9 +9,13 @@ export default function SettingsRow({
 }: SettingsRowProps) {
   const content = (
     <>
-      <Text className="font-bricolage-bold text-[20px] text-light-fg dark:text-dark-fg">{label}</Text>
+      <Text className="font-bricolage-bold text-[20px] text-light-fg dark:text-dark-fg">
+        {label}
+      </Text>
       {accessory ?? (
-        <Text className="font-mono text-[12px] text-light-muted dark:text-dark-muted">{value}</Text>
+        <Text className="font-mono text-[12px] text-light-muted dark:text-dark-muted">
+          {value}
+        </Text>
       )}
     </>
   );

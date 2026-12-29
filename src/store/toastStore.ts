@@ -1,13 +1,5 @@
 import { create } from "zustand";
-
-export type ToastType = "success" | "error" | "info";
-type ToastItem = { id: number; message: string; type: ToastType };
-
-type ToastState = {
-  toast: ToastItem | null;
-  show: (message: string, type?: ToastType) => void;
-  hide: () => void;
-};
+import { ToastState, ToastType } from "../types/uiProp";
 
 let nextId = 1;
 

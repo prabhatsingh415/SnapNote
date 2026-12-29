@@ -1,10 +1,5 @@
 import { Pressable, Text } from "react-native";
-
-type ChipProps = {
-  label: string;
-  selected?: boolean;
-  onPress: () => void;
-};
+import { ChipProps } from "../../types/uiProp";
 
 export default function Chip({ label, selected = false, onPress }: ChipProps) {
   return (

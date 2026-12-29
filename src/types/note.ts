@@ -10,3 +10,20 @@ export interface Note {
   createdAt: number;
   updatedAt: number;
 }
+
+export type NotePayload = {
+  id: string;
+  title?: string;
+  description?: string | null;
+  imageUri?: string | null;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export type NoteDetailProps = {
+  note: Note;
+  onBack: () => void;
+  onEdit: () => void;
+};
+
+export type StoredNote = Omit<Note, "pinned"> & { pinned: number };

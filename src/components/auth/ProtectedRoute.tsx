@@ -1,12 +1,7 @@
-import React from "react";
 import { View } from "react-native";
 import { Redirect, useSegments } from "expo-router";
-
+import { ProtectedRouteProps } from "../../types/route";
 import useAuthStore from "../../store/AuthStore";
-
-interface ProtectedRouteProps {
-  children: React.ReactNode;
-}
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const session = useAuthStore((state) => state.session);

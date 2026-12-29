@@ -1,12 +1,6 @@
 import { Pressable, TextInput, TextInputProps, View } from "react-native";
 import { Search, X } from "lucide-react-native";
-
-type SearchFieldProps = Pick<
-  TextInputProps,
-  "autoFocus" | "onChangeText" | "value"
-> & {
-  className?: string;
-};
+import { SearchFieldProps } from "../../types/uiProp";
 
 export default function SearchField({
   autoFocus,

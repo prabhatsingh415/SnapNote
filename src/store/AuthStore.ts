@@ -1,14 +1,5 @@
 import { create } from "zustand";
-import type { Session, User } from "@supabase/supabase-js";
-
-type AuthState = {
-  session: Session | null;
-  user: User | null;
-  isLoading: boolean;
-
-  setSession: (session: Session | null) => void;
-  setLoading: (loading: boolean) => void;
-};
+import { AuthState } from "../types/Auth";
 
 const useAuthStore = create<AuthState>((set) => ({
   session: null,

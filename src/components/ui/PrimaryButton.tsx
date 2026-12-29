@@ -1,10 +1,5 @@
 import { Pressable, Text } from "react-native";
-
-type PrimaryButtonProps = {
-  label: string;
-  onPress: () => void;
-  className?: string;
-};
+import { PrimaryButtonProps } from "../../types/uiProp";
 
 export default function PrimaryButton({
   label,
@@ -18,7 +13,9 @@ export default function PrimaryButton({
       onPress={onPress}
       className={`h-[56px] items-center justify-center rounded-full bg-accent px-5 ${className}`}
     >
-      <Text className="font-bricolage-bold text-[16px] text-accent-ink">{label}</Text>
+      <Text className="font-bricolage-bold text-[16px] text-accent-ink">
+        {label}
+      </Text>
     </Pressable>
   );
 }

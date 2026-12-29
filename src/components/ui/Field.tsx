@@ -1,8 +1,5 @@
-import { Text, TextInput, TextInputProps } from "react-native";
-
-type FieldProps = TextInputProps & {
-  label: string;
-};
+import { Text, TextInput } from "react-native";
+import { FieldProps } from "../../types/uiProp";
 
 export default function Field({ label, ...props }: FieldProps) {
   return (

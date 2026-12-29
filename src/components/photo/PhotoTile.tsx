@@ -1,15 +1,8 @@
 import { Image, LayoutChangeEvent, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bookmark } from "lucide-react-native";
-import { Note } from "../../types/note";
+import { PhotoTileProps } from "../../types/uiProp";
 import { useState } from "react";
-
-type PhotoTileProps = {
-  note: Note;
-  height: number;
-  onPress: () => void;
-  displayNumber: number;
-};
 
 export default function PhotoTile({
   note,

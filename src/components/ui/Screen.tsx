@@ -1,10 +1,5 @@
-import { ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type ScreenProps = {
-  children: ReactNode;
-  className?: string;
-};
+import { ScreenProps } from "../../types/uiProp";
 
 export default function Screen({ children, className = "" }: ScreenProps) {
   return (

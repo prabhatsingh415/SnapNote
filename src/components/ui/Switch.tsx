@@ -1,10 +1,5 @@
 import { Pressable, View } from "react-native";
-
-type SwitchProps = {
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  label: string;
-};
+import { SwitchProps } from "../../types/uiProp";
 
 export default function Switch({ value, onValueChange, label }: SwitchProps) {
   return (

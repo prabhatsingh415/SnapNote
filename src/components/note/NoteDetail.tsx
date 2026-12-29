@@ -13,7 +13,7 @@ import IconButton from "../ui/IconButton";
 import PrimaryButton from "../ui/PrimaryButton";
 import SecondaryButton from "../ui/SecondaryButton";
 import ConfirmDialog from "../ui/ConfirmDialog";
-import { Note } from "../../types/note";
+import { NoteDetailProps } from "../../types/note";
 import { useNotes } from "../../db/useNotes";
 import { useEffect, useState } from "react";
 import {
@@ -23,12 +23,6 @@ import {
   X,
 } from "lucide-react-native";
 import ErrorCard from "../ui/ErrorCard";
-
-type NoteDetailProps = {
-  note: Note;
-  onBack: () => void;
-  onEdit: () => void;
-};
 
 export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
   const { deleteNote, getNotes, setPinned } = useNotes();

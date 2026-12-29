@@ -1,5 +1,6 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import useSettingsStore, { PhotoQuality } from "../../store/settingsStore";
+import useSettingsStore from "../../store/settingsStore";
+import { PhotoQuality } from "../../types/settings";
 
 const qualityMap: Record<PhotoQuality, { width: number; compress: number }> = {
   low: { width: 800, compress: 0.5 },

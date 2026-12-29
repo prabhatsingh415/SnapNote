@@ -1,22 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-
-export type PhotoQuality = "high" | "medium" | "low";
-
-interface SettingsState {
-  autoSync: boolean;
-  wifiOnly: boolean;
-  saveToGallery: boolean;
-  compressPhotos: boolean;
-  photoQuality: PhotoQuality;
-
-  setAutoSync: (value: boolean) => void;
-  setWifiOnly: (value: boolean) => void;
-  setSaveToGallery: (value: boolean) => void;
-  setCompressPhotos: (value: boolean) => void;
-  setPhotoQuality: (value: PhotoQuality) => void;
-}
+import { SettingsState } from "../types/settings";
 
 const useSettingsStore = create<SettingsState>()(
   persist(

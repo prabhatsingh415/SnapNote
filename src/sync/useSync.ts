@@ -1,7 +1,8 @@
 import { useNetworkState } from "expo-network";
-import { useQueue, QueueItem } from "./queue";
+import { useQueue } from "./queue";
 import { useSQLiteContext } from "expo-sqlite";
 import { Operation } from "../types/migration";
+import { QueueItem } from "../types/queue";
 import { useNotes } from "../db/useNotes";
 import {
   createNoteOnBackend,
@@ -10,8 +11,7 @@ import {
 } from "../api/notesApi";
 import useSettingsStore from "../store/settingsStore";
 import { useCallback } from "react";
-
-type SyncResult = "already_synced" | "synced" | "failed" | "skipped";
+import { SyncResult } from "../types/uiProp";
 
 export const useSync = () => {
   const networkState = useNetworkState();

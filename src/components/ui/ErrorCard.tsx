@@ -1,20 +1,9 @@
 import { Modal, Pressable, Text, View } from "react-native";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
-
+import { ErrorCardProps } from "../../types/uiProp";
 import PrimaryButton from "./PrimaryButton";
-
-type ErrorCardProps = {
-  visible: boolean;
-  /** A user-friendly message (see toFriendlyMessage in src/utils/friendlyError.ts). */
-  message: string;
-  title?: string;
-  /** Where to send the user away from the error. Without it, the card just closes. */
-  redirectTo?: Href;
-  actionLabel?: string;
-  onClose: () => void;
-};
 
 export default function ErrorCard({
   visible,
@@ -27,8 +16,6 @@ export default function ErrorCard({
   const router = useRouter();
   const { colorScheme } = useColorScheme();
 
-  // Every way of closing the card (button, backdrop, Android back) does the same thing,
-  // so a user who must leave this screen can never stay on it.
   const handleClose = () => {
     onClose();
     if (redirectTo) router.replace(redirectTo);

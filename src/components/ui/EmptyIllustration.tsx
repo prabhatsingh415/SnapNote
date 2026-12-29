@@ -9,6 +9,7 @@ import Svg, {
   Polygon,
   Rect,
 } from "react-native-svg";
+import { EmptyIllustrationProps } from "../../types/uiProp";
 
 const ACCENT = "#3DDC84";
 const ACCENT_FOLD = "#1F9C58";
@@ -27,11 +28,6 @@ const VIEWBOX = { x: 128, y: 104, w: 256, h: 304 };
 
 const FLOAT_DISTANCE = 10;
 const HALF_CYCLE_MS = 1800;
-
-type EmptyIllustrationProps = {
-  size?: number;
-  scheme: "light" | "dark";
-};
 
 export default function EmptyIllustration({
   size = 140,

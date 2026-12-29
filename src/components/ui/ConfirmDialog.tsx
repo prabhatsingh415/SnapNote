@@ -1,16 +1,7 @@
 import { Modal, Pressable, Text, View } from "react-native";
 
 import SecondaryButton from "./SecondaryButton";
-
-type ConfirmDialogProps = {
-  visible: boolean;
-  title: string;
-  message: string;
-  cancelLabel: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void | Promise<void>;
-};
+import { ConfirmDialogProps } from "../../types/uiProp";
 
 export default function ConfirmDialog({
   visible,
