@@ -1,6 +1,6 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
-export const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 2;
 
 export async function migrateDB(db: SQLiteDatabase) {
   const result = await db.getFirstAsync<{ user_version: number }>(

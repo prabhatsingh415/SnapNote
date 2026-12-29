@@ -2,7 +2,6 @@ import { supabase } from "../utils/supabase";
 
 const BUCKET = "note-images";
 
-// IMPORTANT: these keys must match what useNotes puts in the sync queue payload.
 export type NotePayload = {
   id: string;
   title?: string;
@@ -25,7 +24,6 @@ const getUserId = async () => {
 const isLocalFile = (uri?: string | null): uri is string =>
   !!uri && uri.startsWith("file://");
 
-// Uploads the photo to Storage and returns its path inside the bucket.
 const uploadPhoto = async (userId: string, noteId: string, uri: string) => {
   const path = `${userId}/${noteId}.jpg`;
   const response = await fetch(uri);
@@ -47,7 +45,6 @@ export const createNoteOnBackend = async (payload: NotePayload) => {
     ? await uploadPhoto(userId, payload.id, payload.imageUri)
     : null;
 
-  // upsert, so a retry after a half-finished sync never creates a duplicate
   const { error } = await supabase.from("notes").upsert(
     {
       id: payload.id,
@@ -100,11 +97,9 @@ export const deleteNoteOnBackend = async (id: string) => {
   const { error } = await supabase.from("notes").delete().eq("id", id);
   if (error) throw error;
 
-  // Best effort: a missing photo must not make the delete fail
   await supabase.storage.from(BUCKET).remove([`${userId}/${id}.jpg`]);
 };
 
-// Used later to restore notes after a reinstall (photos are not downloaded yet).
 export const fetchNotesFromBackend = async () => {
   const { data, error } = await supabase
     .from("notes")

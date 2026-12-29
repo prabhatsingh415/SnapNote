@@ -5,7 +5,7 @@ GoogleSignin.configure({
   webClientId: process.env.EXPO_PUBLIC_WEBCLIENTID,
 });
 
-export async function signIn() {
+async function signIn() {
   try {
     await GoogleSignin.hasPlayServices();
 
