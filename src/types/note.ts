@@ -29,3 +29,21 @@ export type NoteDetailProps = {
 };
 
 export type StoredNote = Omit<Note, "pinned"> & { pinned: number };
+
+export type BackendNote = {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  image_path: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RestoreResult = {
+  total: number;
+  restored: number;
+  skipped: number;
+  failed: number;
+  failedIds: string[];
+};

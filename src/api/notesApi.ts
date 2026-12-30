@@ -1,7 +1,9 @@
 import { supabase } from "../utils";
-import { NotePayload } from "../types/note";
+import { BackendNote, NotePayload } from "../types/note";
+import { fetch as expoFetch } from "expo/fetch";
 
 const BUCKET = "note-images";
+const RESTORE_BATCH_SIZE = 100;
 
 const getUserId = async () => {
   const { data, error } = await supabase.auth.getSession();
@@ -151,16 +153,156 @@ export const deleteNoteOnBackend = async (userId: string, id: string) => {
   if (storageError) throw storageError;
 };
 
-export const fetchNotesFromBackend = async (userId: string) => {
+export const fetchNotesFromBackend = async (
+  userId: string
+): Promise<BackendNote[]> => {
   await verifyUser(userId);
 
-  const { data, error } = await supabase
-    .from("notes")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+  const allNotes: BackendNote[] = [];
+
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("notes")
+      .select(
+        `
+          id,
+          user_id,
+          title,
+          description,
+          image_path,
+          created_at,
+          updated_at
+        `
+      )
+      .eq("user_id", userId)
+      .order("created_at", {
+        ascending: false,
+      })
+      .order("id", {
+        ascending: false,
+      })
+      .range(offset, offset + RESTORE_BATCH_SIZE - 1);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      break;
+    }
+
+    allNotes.push(...data);
+
+    if (data.length < RESTORE_BATCH_SIZE) {
+      break;
+    }
+
+    offset += RESTORE_BATCH_SIZE;
+  }
+
+  await verifyUser(userId);
+
+  return allNotes;
+};
+
+export const downloadNotePhoto = async (
+  userId: string,
+  noteId: string,
+  imagePath: string
+): Promise<Uint8Array> => {
+  await verifyUser(userId);
+
+  const expectedPath = `${userId}/${noteId}.jpg`;
+
+  if (imagePath !== expectedPath) {
+    throw new Error("Invalid image ownership or path");
+  }
+
+  const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
 
-  return data;
+  const accessToken = data.session?.access_token;
+
+  if (!accessToken) {
+    throw new Error("Not authenticated");
+  }
+
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+  const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+
+  const encodedPath = imagePath.split("/").map(encodeURIComponent).join("/");
+
+  const response = await expoFetch(
+    `${supabaseUrl}/storage/v1/object/${BUCKET}/${encodedPath}`,
+    {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Photo download failed: ${response.status}`);
+  }
+
+  const bytes = await response.bytes();
+
+  if (bytes.length === 0) {
+    throw new Error("Downloaded image is empty");
+  }
+
+  await verifyUser(userId);
+
+  return bytes;
+};
+
+export const getBackendNotesCount = async (userId: string) => {
+  await verifyUser(userId);
+
+  const { count, error } = await supabase
+    .from("notes")
+    .select("id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("user_id", userId);
+
+  if (error) throw error;
+
+  await verifyUser(userId);
+  return count ?? 0;
+};
+
+export const fetchBackendNoteIds = async (
+  userId: string
+): Promise<string[]> => {
+  await verifyUser(userId);
+
+  const ids: string[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("notes")
+      .select("id")
+      .eq("user_id", userId)
+      .order("id", { ascending: true })
+      .range(offset, offset + RESTORE_BATCH_SIZE - 1);
+
+    if (error) throw error;
+
+    ids.push(...data.map((note) => note.id));
+
+    if (data.length < RESTORE_BATCH_SIZE) {
+      break;
+    }
+
+    offset += RESTORE_BATCH_SIZE;
+  }
+
+  await verifyUser(userId);
+
+  return ids;
 };

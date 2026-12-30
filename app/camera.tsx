@@ -75,7 +75,6 @@ export default function CameraScreen() {
         params: { imageUri: encodeURIComponent(imageUri) },
       });
     } catch (error) {
-      console.log(error);
       setError("Failed to capture the photo. Please try again.");
     } finally {
       setBusy(false);

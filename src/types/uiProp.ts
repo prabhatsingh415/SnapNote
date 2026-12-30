@@ -50,6 +50,7 @@ export type ConfirmDialogProps = {
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
+  dismissOnBackdrop: boolean;
 };
 
 export type EmptyIllustrationProps = {

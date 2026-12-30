@@ -203,6 +203,61 @@ export const useNotes = () => {
     },
     [db]
   );
+
+  const insertRestoredNote = async (note: {
+    id: string;
+    userId: string;
+    title: string;
+    imageUri: string;
+    description: string | null;
+    createdAt: number;
+    updatedAt: number;
+  }): Promise<boolean> => {
+    const result = await db.runAsync(
+      `INSERT OR IGNORE INTO notes
+      (id, userId, title, imageUri, description, status, createdAt, updatedAt, pinned)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+     WHERE NOT EXISTS (
+       SELECT 1 FROM sync_queue
+       WHERE noteId = ?
+       AND userId = ?
+       AND operation = ?
+     )`,
+      note.id,
+      note.userId,
+      note.title,
+      note.imageUri,
+      note.description,
+      SyncStatus.SYNCED,
+      note.createdAt,
+      note.updatedAt,
+      0,
+      note.id,
+      note.userId,
+      Operation.DELETE
+    );
+
+    return result.changes > 0;
+  };
+
+  const getRestoreBlockedIds = useCallback(
+    async (userId: string): Promise<Set<string>> => {
+      const rows = await db.getAllAsync<{ id: string }>(
+        `SELECT id FROM notes
+       WHERE userId = ?
+
+       UNION
+
+       SELECT noteId AS id FROM sync_queue
+       WHERE userId = ? AND operation = ?`,
+        [userId, userId, Operation.DELETE]
+      );
+
+      return new Set(rows.map((row) => row.id));
+    },
+    [db]
+  );
+
   return {
     createNote,
     getNotes,
@@ -211,5 +266,7 @@ export const useNotes = () => {
     updateNote,
     deleteNote,
     changeStatusToSynced,
+    insertRestoredNote,
+    getRestoreBlockedIds,
   };
 };

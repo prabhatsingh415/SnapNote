@@ -224,6 +224,7 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
         confirmLabel="Delete"
         onCancel={() => setDeleteDialogVisible(false)}
         onConfirm={remove}
+        dismissOnBackdrop={true}
       />
 
       <ErrorCard

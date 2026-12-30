@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   Text,
@@ -19,23 +20,107 @@ import {
   Loader,
   EmptyIllustration,
   ErrorCard,
+  ConfirmDialog,
 } from "../../src/components/ui";
 import useAuthStore from "../../src/store/AuthStore";
+import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
+import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
+import { toast } from "../../src/store/toastStore";
+import useRestoreStore from "../../src/store/RestoreStore";
 
 const Home = () => {
   const insets = useSafeAreaInsets();
   const deviceTheme = useDeviceColorScheme();
 
   const selectedTheme = useThemeStore((state) => state.theme);
+  const user = useAuthStore((state) => state.user);
+  const isRestoring = useRestoreStore((state) => state.isRestoring);
+
+  const startRestore = useRestoreStore((state) => state.startRestore);
+
+  const finishRestore = useRestoreStore((state) => state.finishRestore);
+
   const { getNotes } = useNotes();
+  const { restoreNow } = useRestoreNotes();
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [filter, setFilter] = useState<string | null>("All");
   const [recentAsOf, setRecentAsOf] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [showRestorePopUp, setShowRestorePopUp] = useState<boolean>(false);
 
-  const user = useAuthStore((state) => state.user);
+  const { isOnline, shouldShowRestorePopup, markRestoreHandled } =
+    useRestoreEligibility();
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const checkForRestore = async () => {
+        if (!user?.id || !isOnline) return;
+        if (useRestoreStore.getState().isRestoring) {
+          setShowRestorePopUp(false);
+          return;
+        }
+
+        try {
+          const shouldShow = await shouldShowRestorePopup(user.id);
+
+          if (active && !useRestoreStore.getState().isRestoring) {
+            setShowRestorePopUp(shouldShow);
+          }
+        } catch {}
+      };
+
+      checkForRestore();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id, isOnline, shouldShowRestorePopup])
+  );
+
+  const handleRestoreCancellation = async () => {
+    try {
+      await markRestoreHandled();
+      setShowRestorePopUp(false);
+    } catch {
+      setError("Something went wrong. Please try again.");
+    }
+  };
+
+  const handleRestoreConfirmation = async () => {
+    if (!user?.id || !isOnline) return;
+
+    const started = startRestore();
+
+    if (!started) return;
+    setShowRestorePopUp(false);
+
+    try {
+      const result = await restoreNow(async () => {
+        const data = await getNotes(user.id);
+        setNotes(data);
+      });
+      const data = await getNotes(user.id);
+      setNotes(data);
+
+      await markRestoreHandled();
+      if (result.failed > 0) {
+        toast.error(
+          `${result.restored} restored, ${result.failed} failed. Retry from Settings.`
+        );
+      } else {
+        toast.success(`${result.restored} notes restored successfully!`);
+      }
+    } catch {
+      setError("Something went wrong. Failed to restore notes.");
+      toast.error("Failed to restore notes. Please try again.");
+    } finally {
+      finishRestore();
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -63,24 +148,39 @@ const Home = () => {
   );
 
   const theme =
-    selectedTheme === "system" ? (deviceTheme ?? "light") : selectedTheme;
+    selectedTheme === "system" ? deviceTheme ?? "light" : selectedTheme;
   const recentCutoff =
     recentAsOf === null ? null : recentAsOf - 7 * 24 * 60 * 60 * 1000;
   const displayedNotes =
     filter === "Pinned"
       ? filterPinned(notes)
       : filter === "Recent"
-        ? notes.filter(
-            (note) =>
-              recentCutoff !== null &&
-              recentAsOf !== null &&
-              note.createdAt >= recentCutoff &&
-              note.createdAt <= recentAsOf
-          )
-        : notes;
+      ? notes.filter(
+          (note) =>
+            recentCutoff !== null &&
+            recentAsOf !== null &&
+            note.createdAt >= recentCutoff &&
+            note.createdAt <= recentAsOf
+        )
+      : notes;
 
   return (
     <Screen>
+      {isRestoring && (
+        <View className="mx-5 mt-2 mb-2 flex-row items-center justify-between rounded-xl bg-light-card p-3 dark:bg-dark-card">
+          <Text className="font-bricolage-medium text-sm text-light-fg dark:text-dark-fg">
+            Restoring your notes...
+          </Text>
+
+          <View className="flex-row items-center gap-4">
+            <Text className="text-xs text-light-muted dark:text-dark-muted">
+              Please wait
+            </Text>
+
+            <ActivityIndicator size={18} />
+          </View>
+        </View>
+      )}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 72 + 16 + 24 }}
@@ -103,6 +203,7 @@ const Home = () => {
               </Text>
             </View>
           </View>
+
           <Text className="mt-4 font-bricolage-bold text-[46px] leading-[46px] tracking-[-0.035em] text-light-fg dark:text-dark-fg">
             Library
           </Text>
@@ -157,6 +258,18 @@ const Home = () => {
             </Text>
           </View>
         )}
+
+        <ConfirmDialog
+          visible={showRestorePopUp}
+          title="Restore your old notes?"
+          message="We found your previously backed-up notes. Would you like to restore them now?\n\nNote: You can also restore them anytime from Settings."
+          cancelLabel="Not now"
+          confirmLabel="Restore now"
+          onCancel={handleRestoreCancellation}
+          onConfirm={handleRestoreConfirmation}
+          dismissOnBackdrop={false}
+        />
+
         <ErrorCard
           visible={!!error}
           message={error ?? "Something went wrong !"}

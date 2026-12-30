@@ -14,17 +14,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../src/utils";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import useAuthStore from "../../src/store/AuthStore";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { useSync } from "../../src/sync/useSync";
 import { toast } from "../../src/store/toastStore";
+
+import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
+import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
+import useRestoreStore from "../../src/store/RestoreStore";
 
 export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { sync } = useSync();
 
-  const user = useAuthStore((state) => state.session?.user);
+  const user = useAuthStore((state) => state.user);
   const {
     autoSync,
     wifiOnly,
@@ -37,12 +41,45 @@ export default function Settings() {
     setCompressPhotos,
     setPhotoQuality,
   } = useSettingsStore();
+  const { theme, setTheme } = useThemeStore();
+
+  const { restoreNow } = useRestoreNotes();
+  const isRestoring = useRestoreStore((state) => state.isRestoring);
+  const startRestore = useRestoreStore((state) => state.startRestore);
+  const finishRestore = useRestoreStore((state) => state.finishRestore);
 
   const [error, setError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState<boolean>(false);
   const [showSyncInfo, setShowSyncInfo] = useState<boolean>(false);
-  const { theme, setTheme } = useThemeStore();
+  const [showRestoreBtn, setShowRestoreBtn] = useState<boolean>(false);
+
+  const { isOnline, getMissingRestoreCount, markRestoreHandled } =
+    useRestoreEligibility();
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const checkRestore = async () => {
+        if (!user?.id || !isOnline) return;
+
+        try {
+          const count = await getMissingRestoreCount(user.id);
+
+          if (active) {
+            setShowRestoreBtn(count > 0);
+          }
+        } catch {}
+      };
+
+      checkRestore();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id, isOnline, getMissingRestoreCount])
+  );
 
   const handleLogout = async () => {
     try {
@@ -77,6 +114,37 @@ export default function Settings() {
       setShowSyncInfo(false);
     }
   };
+
+  const handleRestore = async () => {
+    if (!user?.id || !isOnline) return;
+
+    const started = startRestore();
+
+    if (!started) return;
+
+    try {
+      const result = await restoreNow();
+
+      const count = await getMissingRestoreCount(user.id);
+
+      setShowRestoreBtn(count > 0);
+
+      await markRestoreHandled();
+
+      if (result.failed > 0) {
+        toast.error(
+          `${result.restored} restored, ${result.failed} failed. Please retry.`
+        );
+      } else {
+        toast.success(`${result.restored} notes restored successfully!`);
+      }
+    } catch (error) {
+      setError("Something went wrong. Failed to restore notes.");
+    } finally {
+      finishRestore();
+    }
+  };
+
   return (
     <Screen>
       <ScrollView
@@ -201,6 +269,18 @@ export default function Settings() {
             }
           />
         </SettingsGroup>
+
+        {showRestoreBtn && (
+          <Pressable
+            disabled={isRestoring || !isOnline}
+            onPress={handleRestore}
+            className="rounded-full bg-green-300 p-4 items-center"
+          >
+            <Text className="font-bricolage-bold text-black">
+              {isRestoring ? "Restoring..." : "Restore"}
+            </Text>
+          </Pressable>
+        )}
 
         {/* Sync Now */}
         <Pressable

@@ -11,6 +11,7 @@ export default function ConfirmDialog({
   confirmLabel,
   onCancel,
   onConfirm,
+  dismissOnBackdrop = true,
 }: ConfirmDialogProps) {
   return (
     <Modal
@@ -21,7 +22,7 @@ export default function ConfirmDialog({
     >
       <View className="flex-1 items-center justify-center px-6">
         <Pressable
-          onPress={onCancel}
+          onPress={dismissOnBackdrop ? onCancel : undefined}
           className="absolute inset-0 bg-black/50"
           accessibilityLabel="Dismiss confirmation"
         />
