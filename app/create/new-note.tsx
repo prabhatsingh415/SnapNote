@@ -27,6 +27,7 @@ import { noteSchema } from "../../src/validation/noteValidation";
 import ImageCompressor from "../../src/components/camera/ImageCompressor";
 import useSettingsStore from "../../src/store/settingsStore";
 import { toast } from "../../src/store/toastStore";
+import useAuthStore from "../../src/store/AuthStore";
 
 export default function NewNote() {
   const { imageUri, noteId } = useLocalSearchParams<{
@@ -35,6 +36,8 @@ export default function NewNote() {
   }>();
   const router = useRouter();
   const { createNote, getNoteById, updateNote } = useNotes();
+  const user = useAuthStore((state) => state.user);
+
   const editNoteId = Array.isArray(noteId) ? noteId[0] : noteId;
   const isEditing = Boolean(editNoteId);
 
@@ -62,7 +65,12 @@ export default function NewNote() {
     let active = true;
     const loadNote = async () => {
       try {
-        const note = await getNoteById(editNoteId);
+        if (!user?.id) {
+          setLoadError("Login first to get the note");
+          return;
+        }
+
+        const note = await getNoteById(editNoteId, user.id);
         if (!active) return;
         if (!note) {
           setLoadError("Note not found.");
@@ -88,7 +96,7 @@ export default function NewNote() {
     return () => {
       active = false;
     };
-  }, [editNoteId, getNoteById]);
+  }, [editNoteId, getNoteById, user?.id]);
 
   //Save separate copy to phone gallery
   const handleGallerySave = useCallback(async (uri: string) => {
@@ -172,6 +180,11 @@ export default function NewNote() {
   };
 
   const save = async () => {
+    if (!user?.id) {
+      setSaveError("Please login to save notes.");
+      return;
+    }
+
     const result = noteSchema.safeParse({
       title,
       description,
@@ -189,6 +202,7 @@ export default function NewNote() {
     setDescriptionError("");
 
     const updatedNote = {
+      userId: user.id,
       title: result.data.title,
       description: result.data.description ?? "",
       imageUri: photo || undefined,
@@ -202,6 +216,7 @@ export default function NewNote() {
         await createNote({
           ...updatedNote,
           imageUri: photo,
+          userId: user.id,
         });
 
         await handleGallerySave(photo);

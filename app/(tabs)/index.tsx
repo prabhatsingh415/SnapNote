@@ -18,7 +18,9 @@ import {
   Screen,
   Loader,
   EmptyIllustration,
+  ErrorCard,
 } from "../../src/components/ui";
+import useAuthStore from "../../src/store/AuthStore";
 
 const Home = () => {
   const insets = useSafeAreaInsets();
@@ -31,15 +33,33 @@ const Home = () => {
   const [filter, setFilter] = useState<string | null>("All");
   const [recentAsOf, setRecentAsOf] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const user = useAuthStore((state) => state.user);
 
   useFocusEffect(
     useCallback(() => {
       setRecentAsOf(Date.now());
-      getNotes().then((data) => {
-        setNotes(data);
+
+      if (!user?.id) {
+        setNotes([]);
         setLoading(false);
-      });
-    }, [getNotes])
+        return;
+      }
+
+      const fetchNotes = async () => {
+        try {
+          const data = await getNotes(user.id);
+          setNotes(data);
+        } catch {
+          setError("Something went wrong, unable to fetch notes.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      void fetchNotes();
+    }, [getNotes, user?.id])
   );
 
   const theme =
@@ -137,6 +157,11 @@ const Home = () => {
             </Text>
           </View>
         )}
+        <ErrorCard
+          visible={!!error}
+          message={error ?? "Something went wrong !"}
+          onClose={() => setError(null)}
+        />
       </ScrollView>
     </Screen>
   );

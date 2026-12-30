@@ -24,26 +24,44 @@ import {
   Share as ShareIcon,
   X,
 } from "lucide-react-native";
+import useAuthStore from "../../store/AuthStore";
 
 export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
   const { deleteNote, getNotes, setPinned } = useNotes();
+
+  const user = useAuthStore((state) => state.user);
+
   const [displayNumber, setDisplayNumber] = useState<number>(1);
   const [previewVisible, setPreviewVisible] = useState<boolean>(false);
   const [deleteDialogVisible, setDeleteDialogVisible] =
     useState<boolean>(false);
   const [pinned, setPinnedState] = useState<boolean>(note.pinned);
   const [error, setError] = useState<string | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
-    getNotes().then((notes) => {
-      const ordered = [...notes].sort(
-        (first, second) => first.createdAt - second.createdAt
-      );
-      setDisplayNumber(
-        Math.max(1, ordered.findIndex((item) => item.id === note.id) + 1)
-      );
-    });
-  }, [getNotes, note.id]);
+    const loadDisplayNumber = async () => {
+      if (!user?.id) {
+        setDisplayNumber(1);
+        return;
+      }
+
+      try {
+        const notes = await getNotes(user.id);
+        const ordered = [...notes].sort(
+          (first, second) => first.createdAt - second.createdAt
+        );
+        setDisplayNumber(
+          Math.max(1, ordered.findIndex((item) => item.id === note.id) + 1)
+        );
+      } catch {
+        setNoteError("Failed to load note details. Please try again.");
+      }
+    };
+
+    loadDisplayNumber();
+  }, [getNotes, note.id, user?.id]);
 
   const date = new Date(note.createdAt);
   const meta = `NO.${String(displayNumber).padStart(3, "0")} · ${String(
@@ -53,14 +71,27 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
     .toUpperCase()} ${date.getFullYear()}`;
 
   const remove = async () => {
-    await deleteNote(note.id);
-    onBack();
+    try {
+      if (!user?.id) {
+        setDeleteError("Login first to delete the note");
+        return;
+      }
+
+      await deleteNote(note.id, user.id);
+      onBack();
+    } catch {
+      setDeleteError("Failed to delete note. Please try again.");
+    }
   };
 
   const togglePinned = async () => {
     const nextPinned = !pinned;
     try {
-      await setPinned(note.id, nextPinned);
+      if (!user?.id) {
+        setError("Login first to pin the note");
+        return;
+      }
+      await setPinned(note.id, nextPinned, user.id);
       setPinnedState(nextPinned);
     } catch {
       setError("Failed to update pinned status. Please try again.");
@@ -196,9 +227,13 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
       />
 
       <ErrorCard
-        visible={!!error}
-        message={error ?? ""}
-        onClose={() => setError(null)}
+        visible={!!error || !!noteError || !!deleteError}
+        message={error ?? noteError ?? deleteError ?? ""}
+        onClose={() => {
+          setError(null);
+          setNoteError(null);
+          setDeleteError(null);
+        }}
       />
     </View>
   );

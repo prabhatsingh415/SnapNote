@@ -12,10 +12,12 @@ import {
 import useSettingsStore from "../store/settingsStore";
 import { useCallback } from "react";
 import { SyncResult } from "../types/uiProp";
+import useAuthStore from "../store/AuthStore";
 
 export const useSync = () => {
   const networkState = useNetworkState();
   const db = useSQLiteContext();
+  const user = useAuthStore((state) => state.user);
   const { changeStatusToSynced } = useNotes();
   const { getQueue, popQueue, incrementRetryCounter } = useQueue();
   const { wifiOnly, autoSync } = useSettingsStore();
@@ -33,13 +35,13 @@ export const useSync = () => {
 
         switch (item.operation) {
           case Operation.CREATE:
-            await createNoteOnBackend(payload);
+            await createNoteOnBackend(item.userId, payload);
             break;
           case Operation.UPDATE:
-            await updateNoteOnBackend(item.noteId, payload);
+            await updateNoteOnBackend(item.userId, item.noteId, payload);
             break;
           case Operation.DELETE:
-            await deleteNoteOnBackend(item.noteId);
+            await deleteNoteOnBackend(item.userId, item.noteId);
             break;
         }
 
@@ -48,7 +50,7 @@ export const useSync = () => {
             item.operation === Operation.CREATE ||
             item.operation === Operation.UPDATE
           ) {
-            await changeStatusToSynced(item.noteId);
+            await changeStatusToSynced(item.noteId, item.userId);
           }
           await popQueue(item.id);
         });
@@ -66,7 +68,10 @@ export const useSync = () => {
       if (!manual && !canSync) return "skipped";
 
       try {
-        const queue = await getQueue();
+        if (!user?.id) {
+          return "failed";
+        }
+        const queue = await getQueue(user.id);
         if (queue.length === 0) return "already_synced";
 
         let allSynced = true;
@@ -84,7 +89,7 @@ export const useSync = () => {
         return "failed";
       }
     },
-    [canSync, getQueue, processQueueItem, incrementRetryCounter]
+    [canSync, getQueue, processQueueItem, incrementRetryCounter, user?.id]
   );
 
   return { sync, canSync };

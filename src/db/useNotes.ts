@@ -17,16 +17,26 @@ export const useNotes = () => {
   // CREATE
   const createNote = async (note: {
     title: string;
-    imageUri?: string;
+    imageUri: string;
     description?: string;
+    userId: string;
   }) => {
+    if (!note.title.trim()) {
+      throw new Error("Title is required");
+    }
+
+    if (!note.imageUri.trim()) {
+      throw new Error("Image is required");
+    }
+
     const id = Crypto.randomUUID();
     const now = Date.now();
 
     const payload = JSON.stringify({
       id,
+      userId: note.userId,
       title: note.title,
-      imageUri: note.imageUri ?? null,
+      imageUri: note.imageUri,
       description: note.description ?? null,
       createdAt: now,
       updatedAt: now,
@@ -36,11 +46,12 @@ export const useNotes = () => {
       // Save note locally
       await db.runAsync(
         `INSERT INTO notes
-          (id, title, imageUri, description, status, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          (id, userId, title, imageUri, description, status, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
+        note.userId,
         note.title,
-        note.imageUri ?? null,
+        note.imageUri,
         note.description ?? null,
         SyncStatus.PENDING,
         now,
@@ -49,6 +60,7 @@ export const useNotes = () => {
 
       // Add operation to sync queue
       await pushQueue({
+        userId: note.userId,
         noteId: id,
         operation: Operation.CREATE,
         payload,
@@ -59,23 +71,27 @@ export const useNotes = () => {
   };
 
   // READ ALL
-  const getNotes = useCallback(async (): Promise<Note[]> => {
-    const notes = await db.getAllAsync<StoredNote>(
-      `SELECT *
-       FROM notes
-       ORDER BY createdAt DESC`
-    );
-    return notes.map(mapNote);
-  }, [db]);
+  const getNotes = useCallback(
+    async (currUserId: string): Promise<Note[]> => {
+      const notes = await db.getAllAsync<StoredNote>(
+        `SELECT *
+         FROM notes
+         WHERE userId = ?
+         ORDER BY createdAt DESC`,
+        [currUserId]
+      );
+      return notes.map(mapNote);
+    },
+    [db]
+  );
 
   // READ ONE
   const getNoteById = useCallback(
-    async (id: string): Promise<Note | null> => {
+    async (id: string, userId: string): Promise<Note | null> => {
       const note = await db.getFirstAsync<StoredNote>(
-        `SELECT *
-       FROM notes
-       WHERE id = ?`,
-        id
+        `SELECT * FROM notes
+       WHERE id = ? AND userId = ?`,
+        [id, userId]
       );
 
       return note ? mapNote(note) : null;
@@ -83,13 +99,14 @@ export const useNotes = () => {
     [db]
   );
 
-  const setPinned = async (id: string, pinned: boolean) => {
+  const setPinned = async (id: string, pinned: boolean, userId: string) => {
     await db.runAsync(
       `UPDATE notes
-       SET pinned = ?
-       WHERE id = ?`,
+     SET pinned = ?
+     WHERE id = ? AND userId = ?`,
       pinned ? 1 : 0,
-      id
+      id,
+      userId
     );
   };
 
@@ -97,40 +114,54 @@ export const useNotes = () => {
   const updateNote = async (
     id: string,
     note: {
+      userId: string;
       title: string;
-      imageUri?: string;
+      imageUri: string;
       description?: string;
     }
   ) => {
+    if (!note.title.trim()) {
+      throw new Error("Title is required");
+    }
+
+    if (!note.imageUri.trim()) {
+      throw new Error("Image is required");
+    }
+
     const updatedAt = Date.now();
 
     const payload = JSON.stringify({
       id,
       title: note.title,
-      imageUri: note.imageUri ?? null,
+      imageUri: note.imageUri,
       description: note.description ?? null,
       updatedAt,
     });
 
     await db.withTransactionAsync(async () => {
-      await db.runAsync(
+      const result = await db.runAsync(
         `UPDATE notes
-         SET
-           title = ?,
-           imageUri = ?,
-           description = ?,
-           status = ?,
-           updatedAt = ?
-         WHERE id = ?`,
+        SET title = ?,
+        imageUri = ?,
+        description = ?,
+        status = ?,
+        updatedAt = ?
+        WHERE id = ? AND userId = ?`,
         note.title,
-        note.imageUri ?? null,
+        note.imageUri,
         note.description ?? null,
         SyncStatus.PENDING,
         updatedAt,
-        id
+        id,
+        note.userId
       );
 
+      if (result.changes === 0) {
+        throw new Error("Note not found");
+      }
+
       await pushQueue({
+        userId: note.userId,
         noteId: id,
         operation: Operation.UPDATE,
         payload,
@@ -139,15 +170,19 @@ export const useNotes = () => {
   };
 
   // DELETE
-  const deleteNote = async (id: string) => {
+  const deleteNote = async (id: string, userId: string) => {
     await db.withTransactionAsync(async () => {
-      await db.runAsync(
+      const result = await db.runAsync(
         `DELETE FROM notes
-         WHERE id = ?`,
-        id
+         WHERE id = ? AND userId =?`,
+        [id, userId]
       );
 
+      if (result.changes === 0) {
+        throw new Error("Note not found");
+      }
       await pushQueue({
+        userId: userId,
         noteId: id,
         operation: Operation.DELETE,
         payload: null,
@@ -156,13 +191,14 @@ export const useNotes = () => {
   };
 
   const changeStatusToSynced = useCallback(
-    async (id: string) => {
+    async (id: string, userId: string) => {
       await db.runAsync(
         `UPDATE notes
        SET status = ?
-       WHERE id = ?`,
+       WHERE id = ? AND userId = ?`,
         SyncStatus.SYNCED,
-        id
+        id,
+        userId
       );
     },
     [db]

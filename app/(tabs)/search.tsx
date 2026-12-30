@@ -4,27 +4,49 @@ import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
-import { SearchField, Screen, Loader } from "../../src/components/ui";
+import {
+  SearchField,
+  Screen,
+  Loader,
+  ErrorCard,
+} from "../../src/components/ui";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
+import useAuthStore from "../../src/store/AuthStore";
 
 export default function Search() {
   const insets = useSafeAreaInsets();
 
   const { getNotes } = useNotes();
 
+  const user = useAuthStore((state) => state.user);
+
   const [query, setQuery] = useState<string>("");
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      getNotes().then((data) => {
-        setNotes(data);
+      if (!user?.id) {
+        setNotes([]);
         setLoading(false);
-      });
-    }, [getNotes])
+        return;
+      }
+
+      const fetchNotes = async () => {
+        try {
+          const data = await getNotes(user.id);
+          setNotes(data);
+        } catch {
+          setError("Something went wrong, unable to search notes.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      void fetchNotes();
+    }, [getNotes, user?.id])
   );
 
   const trimmedQuery = query.trim();
@@ -81,6 +103,12 @@ export default function Search() {
             </View>
           )}
         </ScrollView>
+
+        <ErrorCard
+          visible={!!error}
+          message={error ?? "Something went wrong !"}
+          onClose={() => setError(null)}
+        />
       </View>
     </Screen>
   );

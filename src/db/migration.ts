@@ -1,13 +1,13 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 export async function migrateDB(db: SQLiteDatabase) {
-  const result = await db.getFirstAsync<{ user_version: number }>(
-    "PRAGMA user_version"
-  );
+  const result = await db.getFirstAsync<{
+    user_version: number;
+  }>("PRAGMA user_version");
 
-  let currentDBVersion = result?.user_version ?? 0;
+  const currentDBVersion = result?.user_version ?? 0;
 
   if (currentDBVersion >= DATABASE_VERSION) {
     return;
@@ -19,9 +19,10 @@ export async function migrateDB(db: SQLiteDatabase) {
 
       CREATE TABLE IF NOT EXISTS notes (
         id TEXT PRIMARY KEY NOT NULL,
+        userId TEXT NOT NULL,
         title TEXT NOT NULL,
         description TEXT,
-        imageUri TEXT,
+        imageUri TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending'
           CHECK (status IN ('pending', 'synced')),
         createdAt INTEGER NOT NULL,
@@ -32,6 +33,7 @@ export async function migrateDB(db: SQLiteDatabase) {
       CREATE TABLE IF NOT EXISTS sync_queue (
         id TEXT PRIMARY KEY NOT NULL,
         noteId TEXT NOT NULL,
+        userId TEXT NOT NULL,
         operation TEXT NOT NULL
           CHECK (operation IN ('CREATE', 'UPDATE', 'DELETE')),
         payload TEXT,
@@ -39,20 +41,12 @@ export async function migrateDB(db: SQLiteDatabase) {
         retryCount INTEGER NOT NULL DEFAULT 0
       );
 
+      CREATE INDEX IF NOT EXISTS idx_queue_userId
+      ON sync_queue(userId);
+
       CREATE INDEX IF NOT EXISTS idx_sync_queue_createdAt
       ON sync_queue(createdAt);
     `);
-
-    currentDBVersion = 1;
-  }
-
-  const noteColumns = await db.getAllAsync<{ name: string }>(
-    "PRAGMA table_info(notes)"
-  );
-  if (!noteColumns.some((column) => column.name === "pinned")) {
-    await db.execAsync(
-      "ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"
-    );
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

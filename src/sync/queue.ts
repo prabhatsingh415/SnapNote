@@ -1,36 +1,27 @@
 import { useCallback } from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import * as Crypto from "expo-crypto";
-import { Operation } from "../types/migration";
-
-interface NoteParam {
-  noteId: string;
-  operation: Operation;
-  payload: string | null;
-}
-
-export interface QueueItem {
-  id: string;
-  noteId: string;
-  operation: Operation;
-  payload: string | null;
-  createdAt: number;
-  retryCount: number;
-}
+import { QueueItem, NoteParam } from "../types/queue";
 
 export const useQueue = () => {
   const db = useSQLiteContext();
 
-  const pushQueue = async ({ noteId, operation, payload }: NoteParam) => {
+  const pushQueue = async ({
+    noteId,
+    userId,
+    operation,
+    payload,
+  }: NoteParam) => {
     const id = Crypto.randomUUID();
     const now = Date.now();
 
     await db.runAsync(
       `INSERT INTO sync_queue
-       (id, noteId, operation, payload, createdAt, retryCount)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+     (id, noteId, userId, operation, payload, createdAt, retryCount)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
       id,
       noteId,
+      userId,
       operation,
       payload,
       now,
@@ -47,11 +38,17 @@ export const useQueue = () => {
     [db]
   );
 
-  const getQueue = useCallback(async (): Promise<QueueItem[]> => {
-    return await db.getAllAsync<QueueItem>(
-      `SELECT * FROM sync_queue ORDER BY createdAt ASC`
-    );
-  }, [db]);
+  const getQueue = useCallback(
+    async (userId: string): Promise<QueueItem[]> => {
+      return await db.getAllAsync<QueueItem>(
+        `SELECT * FROM sync_queue
+       WHERE userId = ?
+       ORDER BY createdAt ASC`,
+        [userId]
+      );
+    },
+    [db]
+  );
 
   const incrementRetryCounter = useCallback(
     async (id: string) => {

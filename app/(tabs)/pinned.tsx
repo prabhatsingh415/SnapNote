@@ -4,26 +4,42 @@ import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
-import { Loader, Screen } from "../../src/components/ui";
+import { ErrorCard, Loader, Screen } from "../../src/components/ui";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
 import { filterPinned } from "../../src/utils";
+import useAuthStore from "../../src/store/AuthStore";
 
 export default function PinnedNotes() {
   const { getNotes } = useNotes();
   const insets = useSafeAreaInsets();
+  const user = useAuthStore((state) => state.user);
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const pinnedNotes = filterPinned(notes);
+  const [error, setError] = useState<string | null>(null);
 
+  const pinnedNotes = filterPinned(notes);
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      getNotes().then((data) => {
-        setNotes(data);
+      if (!user?.id) {
+        setNotes([]);
         setLoading(false);
-      });
-    }, [getNotes])
+        return;
+      }
+
+      const fetchNotes = async () => {
+        try {
+          const data = await getNotes(user.id);
+          setNotes(data);
+        } catch {
+          setError("Something went wrong, unable to fetch notes.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      void fetchNotes();
+    }, [getNotes, user?.id])
   );
 
   return (
@@ -54,6 +70,11 @@ export default function PinnedNotes() {
             </Text>
           </View>
         )}
+        <ErrorCard
+          visible={!!error}
+          message={error ?? "Something went wrong !"}
+          onClose={() => setError(null)}
+        />
       </ScrollView>
     </Screen>
   );

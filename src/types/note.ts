@@ -2,9 +2,10 @@ import { SyncStatus } from "./migration";
 
 export interface Note {
   id: string;
+  userId: string;
   title: string;
-  imageUri?: string;
-  description?: string;
+  imageUri: string;
+  description: string | null;
   pinned: boolean;
   status: SyncStatus;
   createdAt: number;
@@ -13,11 +14,12 @@ export interface Note {
 
 export type NotePayload = {
   id: string;
-  title?: string;
+  userId: string;
+  title: string;
   description?: string | null;
-  imageUri?: string | null;
-  createdAt?: number;
-  updatedAt?: number;
+  imageUri: string;
+  createdAt: number;
+  updatedAt: number;
 };
 
 export type NoteDetailProps = {
