@@ -33,10 +33,7 @@ test("noteSchema rejects missing or short titles", () => {
 });
 
 test("noteSchema rejects titles and descriptions over their limits", () => {
-  assert.equal(
-    noteSchema.safeParse({ title: "x".repeat(101) }).success,
-    false
-  );
+  assert.equal(noteSchema.safeParse({ title: "x".repeat(101) }).success, false);
   assert.equal(
     noteSchema.safeParse({
       title: "Valid",

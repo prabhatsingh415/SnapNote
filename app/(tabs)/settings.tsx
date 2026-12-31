@@ -5,6 +5,7 @@ import {
   SegmentedControl,
   Switch,
   ErrorCard,
+  ConfirmDialog,
 } from "../../src/components/ui";
 import SettingsGroup from "../../src/components/settings/SettingsGroup";
 import SettingsRow from "../../src/components/settings/SettingsRow";
@@ -56,6 +57,9 @@ export default function Settings() {
   const [showSyncInfo, setShowSyncInfo] = useState<boolean>(false);
   const [showRestoreBtn, setShowRestoreBtn] = useState<boolean>(false);
   const [failedBackupCount, setFailedBackupCount] = useState<number>(0);
+  const [confirmationAction, setConfirmationAction] = useState<
+    "logout" | "delete" | null
+  >(null);
 
   const { isOnline, getMissingRestoreCount, markRestoreHandled } =
     useRestoreEligibility();
@@ -160,7 +164,7 @@ export default function Settings() {
 
       setShowRestoreBtn(count > 0);
 
-      await markRestoreHandled();
+      await markRestoreHandled(user.id);
 
       if (result.failed > 0) {
         toast.error(
@@ -343,6 +347,17 @@ export default function Settings() {
             Log out
           </Text>
         </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete Account"
+          onPress={() => setConfirmationAction("delete")}
+          className="mt-3 h-[48px] items-center justify-center rounded-full border border-light-dangerLine dark:border-dark-dangerLine"
+        >
+          <Text className="font-bricolage-bold text-[16px] text-light-danger dark:text-dark-danger">
+            Delete Account
+          </Text>
+        </Pressable>
       </ScrollView>
       <ErrorCard
         visible={!!error || !!syncError}
@@ -351,6 +366,34 @@ export default function Settings() {
           setError(null);
           setSyncError(null);
         }}
+      />
+
+      <ConfirmDialog
+        visible={confirmationAction !== null}
+        title={confirmationAction === "delete" ? "Delete account?" : "Log out?"}
+        message={
+          confirmationAction === "delete"
+            ? "This will permanently delete your account and associated data. This action cannot be undone."
+            : "Have you synced your notes? Any changes that haven't been backed up may be lost when you log out."
+        }
+        cancelLabel="Cancel"
+        confirmLabel={
+          confirmationAction === "delete" ? "Delete Account" : "Log out"
+        }
+        onCancel={() => setConfirmationAction(null)}
+        onConfirm={() => {
+          const action = confirmationAction;
+          setConfirmationAction(null);
+
+          if (action === "logout") {
+            void handleLogout();
+          }
+
+          if (action === "delete") {
+            // Connect after secure account-deletion endpoint is ready.
+          }
+        }}
+        dismissOnBackdrop={true}
       />
 
       <Modal

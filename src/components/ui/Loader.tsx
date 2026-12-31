@@ -52,7 +52,9 @@ export default function Loader({
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={message ?? "Loading"}
-      className={`items-center rounded-[28px] bg-light-sheet px-8 py-7 dark:bg-dark-sheet ${className ?? ""}`}
+      className={`items-center rounded-[28px] bg-light-sheet px-8 py-7 dark:bg-dark-sheet ${
+        className ?? ""
+      }`}
     >
       <Animated.View
         style={{

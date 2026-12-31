@@ -58,6 +58,7 @@ const Home = () => {
   const [showRestorePopUp, setShowRestorePopUp] = useState<boolean>(false);
   const [showFailedBackupPopUp, setShowFailedBackupPopUp] =
     useState<boolean>(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -138,8 +139,9 @@ const Home = () => {
   };
 
   const handleRestoreCancellation = async () => {
+    if (!user?.id) return;
     try {
-      await markRestoreHandled();
+      await markRestoreHandled(user.id);
       setShowRestorePopUp(false);
     } catch {
       setError("Something went wrong. Please try again.");
@@ -160,9 +162,13 @@ const Home = () => {
         setNotes(data);
       });
       const data = await getNotes(user.id);
-      setNotes(data);
 
-      await markRestoreHandled();
+      if (useAuthStore.getState().user?.id === user.id) {
+        setNotes(data);
+        setLoadedUserId(user.id);
+      }
+
+      await markRestoreHandled(user.id);
       if (result.failed > 0) {
         toast.error(
           `${result.restored} restored, ${result.failed} failed. Retry from Settings.`
@@ -180,26 +186,46 @@ const Home = () => {
 
   useFocusEffect(
     useCallback(() => {
+      let active = true;
+      const userId = user?.id;
+
+      setNotes([]);
+      setLoadedUserId(null);
+      setLoading(true);
+      setError(null);
       setRecentAsOf(Date.now());
 
-      if (!user?.id) {
-        setNotes([]);
+      if (!userId) {
         setLoading(false);
-        return;
+        return () => {
+          active = false;
+        };
       }
 
       const fetchNotes = async () => {
         try {
           const data = await getNotes(user.id);
-          setNotes(data);
+
+          if (active) {
+            setNotes(data);
+            setLoadedUserId(userId);
+          }
         } catch {
-          setError("Something went wrong, unable to fetch notes.");
+          if (active) {
+            setError("Something went wrong, unable to fetch notes.");
+          }
         } finally {
-          setLoading(false);
+          if (active) {
+            setLoading(false);
+          }
         }
       };
 
       void fetchNotes();
+
+      return () => {
+        active = false;
+      };
     }, [getNotes, user?.id])
   );
 
@@ -207,9 +233,12 @@ const Home = () => {
     selectedTheme === "system" ? deviceTheme ?? "light" : selectedTheme;
   const recentCutoff =
     recentAsOf === null ? null : recentAsOf - 7 * 24 * 60 * 60 * 1000;
+
+  const currentNotes = loadedUserId === user?.id ? notes : [];
+
   const displayedNotes =
     filter === "Pinned"
-      ? filterPinned(notes)
+      ? filterPinned(currentNotes)
       : filter === "Recent"
       ? notes.filter(
           (note) =>
@@ -239,11 +268,11 @@ const Home = () => {
       )}
 
       <PhotoGrid
-        notes={loading ? [] : displayedNotes}
+        notes={loading || loadedUserId !== user?.id ? [] : displayedNotes}
         header={
           <LibraryHeader
             theme={theme}
-            count={notes.length}
+            count={currentNotes.length}
             filter={filter}
             onFilterChange={(label) => {
               if (label === "Recent") {

@@ -1,11 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const RESTORE_KEY = "restore_notes";
+const getRestoreKey = (userId: string) => `restore_notes_${userId}`;
 
-export const getRestoreFlag = async () => {
-  return (await AsyncStorage.getItem(RESTORE_KEY)) === "true";
+export const getRestoreFlag = async (userId: string) => {
+  return (await AsyncStorage.getItem(getRestoreKey(userId))) === "true";
 };
 
-export const setRestoreFlag = async () => {
-  await AsyncStorage.setItem(RESTORE_KEY, "true");
+export const setRestoreFlag = async (userId: string) => {
+  await AsyncStorage.setItem(getRestoreKey(userId), "true");
 };

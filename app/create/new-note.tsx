@@ -53,10 +53,13 @@ export default function NewNote() {
     canAskAgain: boolean;
     uri: string;
   } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const saveInFlight = useRef(false);
+
   const openedSaveSettings = useRef(false);
 
   const [photo, setPhoto] = useState(
-    Array.isArray(imageUri) ? (imageUri[0] ?? "") : (imageUri ?? "")
+    Array.isArray(imageUri) ? imageUri[0] ?? "" : imageUri ?? ""
   );
 
   useEffect(() => {
@@ -104,6 +107,11 @@ export default function NewNote() {
 
     if (!enabled || !uri) return;
 
+    if (saveInFlight.current) return;
+
+    saveInFlight.current = true;
+    setIsSaving(true);
+
     try {
       const result = await saveToGallery(uri);
 
@@ -123,6 +131,9 @@ export default function NewNote() {
       setSavePermission(null);
     } catch {
       toast.info("Note saved, but gallery export failed.");
+    } finally {
+      saveInFlight.current = false;
+      setIsSaving(false);
     }
   }, []);
 
@@ -345,7 +356,10 @@ export default function NewNote() {
         </View>
       </ScrollView>
       <PrimaryButton
-        label={isEditing ? "Save changes" : "Save note"}
+        disabled={isSaving}
+        label={
+          isSaving ? "Saving..." : isEditing ? "Save changes" : "Save note"
+        }
         onPress={save}
         className="absolute bottom-[120px] left-5 right-5"
       />

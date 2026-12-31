@@ -100,6 +100,7 @@ export type PermissionRequiredProps = {
 export type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
   className?: string;
 };
 

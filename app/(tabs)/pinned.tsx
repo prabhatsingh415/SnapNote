@@ -17,28 +17,51 @@ export default function PinnedNotes() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
-  const pinnedNotes = filterPinned(notes);
+  const pinnedNotes = loadedUserId === user?.id ? filterPinned(notes) : [];
+
   useFocusEffect(
     useCallback(() => {
-      if (!user?.id) {
-        setNotes([]);
+      let active = true;
+      const userId = user?.id;
+
+      setNotes([]);
+      setLoadedUserId(null);
+      setLoading(true);
+      setError(null);
+
+      if (!userId) {
         setLoading(false);
-        return;
+        return () => {
+          active = false;
+        };
       }
 
       const fetchNotes = async () => {
         try {
           const data = await getNotes(user.id);
-          setNotes(data);
+
+          if (active) {
+            setNotes(data);
+            setLoadedUserId(userId);
+          }
         } catch {
-          setError("Something went wrong, unable to fetch notes.");
+          if (active) {
+            setError("Something went wrong, unable to fetch notes.");
+          }
         } finally {
-          setLoading(false);
+          if (active) {
+            setLoading(false);
+          }
         }
       };
 
       void fetchNotes();
+
+      return () => {
+        active = false;
+      };
     }, [getNotes, user?.id])
   );
 

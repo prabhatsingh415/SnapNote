@@ -26,7 +26,7 @@ export const useRestoreEligibility = () => {
 
   const shouldShowRestorePopup = useCallback(
     async (userId: string): Promise<boolean> => {
-      const flag = await getRestoreFlag();
+      const flag = await getRestoreFlag(userId);
 
       if (flag) return false;
 
@@ -37,9 +37,12 @@ export const useRestoreEligibility = () => {
     [getMissingRestoreCount]
   );
 
-  const markRestoreHandled = useCallback(async (): Promise<void> => {
-    await setRestoreFlag();
-  }, []);
+  const markRestoreHandled = useCallback(
+    async (userId: string): Promise<void> => {
+      await setRestoreFlag(userId);
+    },
+    []
+  );
 
   return {
     isOnline,

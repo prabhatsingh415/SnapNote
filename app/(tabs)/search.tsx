@@ -25,6 +25,7 @@ export default function Search() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,7 +53,9 @@ export default function Search() {
   const trimmedQuery = query.trim();
   const normalizedQuery = trimmedQuery.toLowerCase();
 
-  const matchingNotes = notes.filter(
+  const currentNotes = loadedUserId === user?.id ? notes : [];
+
+  const matchingNotes = currentNotes.filter(
     (note) =>
       note.title.toLowerCase().includes(normalizedQuery) ||
       (note.description ?? "").toLowerCase().includes(normalizedQuery)

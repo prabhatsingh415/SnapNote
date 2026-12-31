@@ -278,23 +278,6 @@ export const downloadNotePhoto = async (
   return bytes;
 };
 
-export const getBackendNotesCount = async (userId: string) => {
-  await verifyUser(userId);
-
-  const { count, error } = await supabase
-    .from("notes")
-    .select("id", {
-      count: "exact",
-      head: true,
-    })
-    .eq("user_id", userId);
-
-  if (error) throw error;
-
-  await verifyUser(userId);
-  return count ?? 0;
-};
-
 export const fetchBackendNoteIds = async (
   userId: string
 ): Promise<string[]> => {
