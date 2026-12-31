@@ -27,7 +27,6 @@ const getCircle = (type: ToastType, dark: boolean) => {
   };
 };
 
-/** Mount once in the root layout. Show messages with toast.success / toast.error / toast.info. */
 export default function Toast() {
   const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();

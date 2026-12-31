@@ -133,6 +133,8 @@ export default function Settings() {
         toast.info("All your notes are already synced!");
       } else if (result === "synced") {
         toast.success("Notes synced successfully!");
+      } else if (result === "skipped") {
+        toast.info("Sync is already running.");
       } else {
         setSyncError("Failed to sync. Please try again.");
       }

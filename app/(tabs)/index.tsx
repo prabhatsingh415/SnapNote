@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  ScrollView,
   Text,
   View,
   useColorScheme as useDeviceColorScheme,
@@ -28,6 +27,8 @@ import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
 import { toast } from "../../src/store/toastStore";
 import useRestoreStore from "../../src/store/RestoreStore";
 import { useFailedBackupEligibility } from "../../src/sync/useFailedBackupEligibility";
+import LibraryHeader from "../../src/components/photo/LibraryHeader";
+import LibraryEmpty from "../../src/components/photo/LibraryEmpty";
 
 const Home = () => {
   const insets = useSafeAreaInsets();
@@ -236,115 +237,56 @@ const Home = () => {
           </View>
         </View>
       )}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 72 + 16 + 24 }}
-      >
-        <View className="px-5">
-          <View className="h-[44px] flex-row items-center justify-between">
-            <Image
-              source={
-                theme === "dark"
-                  ? require("../../assets/logo-dark-mode.png")
-                  : require("../../assets/logo-light-mode.png")
+
+      <PhotoGrid
+        notes={loading ? [] : displayedNotes}
+        header={
+          <LibraryHeader
+            theme={theme}
+            count={notes.length}
+            filter={filter}
+            onFilterChange={(label) => {
+              if (label === "Recent") {
+                setRecentAsOf(Date.now());
               }
-              resizeMode="contain"
-              className="h-[40px] w-[150px]"
-            />
 
-            <View className="h-[44px] w-[44px] items-center justify-center rounded-full bg-light-fg dark:bg-dark-fg">
-              <Text className="font-bricolage-bold text-[16px] text-light-bg dark:text-dark-bg">
-                ME
-              </Text>
-            </View>
-          </View>
+              setFilter(label);
+            }}
+          />
+        }
+        empty={<LibraryEmpty loading={loading} filter={filter} theme={theme} />}
+        bottomPadding={insets.bottom + 72 + 16 + 24}
+      />
+      <ConfirmDialog
+        visible={showFailedBackupPopUp && !showRestorePopUp}
+        title="Some notes couldn't be backed up"
+        message={
+          "Some changes couldn't be backed up after multiple attempts.\n\nYou can review them from Settings."
+        }
+        cancelLabel="Not now"
+        confirmLabel="Show"
+        onCancel={handleFailedBackupCancellation}
+        onConfirm={handleFailedBackupConfirmation}
+        dismissOnBackdrop={false}
+      />
+      <ConfirmDialog
+        visible={showRestorePopUp}
+        title="Restore your old notes?"
+        message={
+          "We found your previously backed-up notes. Would you like to restore them now?\n\nNote: You can also restore them anytime from Settings."
+        }
+        cancelLabel="Not now"
+        confirmLabel="Restore now"
+        onCancel={handleRestoreCancellation}
+        onConfirm={handleRestoreConfirmation}
+        dismissOnBackdrop={false}
+      />
 
-          <Text className="mt-4 font-bricolage-bold text-[46px] leading-[46px] tracking-[-0.035em] text-light-fg dark:text-dark-fg">
-            Library
-          </Text>
-          <Text className="mt-3 font-mono text-[12px] text-light-muted dark:text-dark-muted">
-            {notes.length} notes · {notes.length} photos
-          </Text>
-        </View>
-        <View className="mt-4 flex-row gap-2 px-5 pb-4">
-          {["All", "Pinned", "Recent"].map((label) => (
-            <Chip
-              key={label}
-              label={label}
-              selected={filter === label}
-              onPress={() => {
-                if (label === "Recent") {
-                  setRecentAsOf(Date.now());
-                }
-                setFilter(label);
-              }}
-            />
-          ))}
-        </View>
-        {loading ? (
-          <Loader message="Loading notes..." overlay className="mt-[300px]" />
-        ) : filter === "Pinned" && displayedNotes.length === 0 ? (
-          <View className="mt-12 flex-1 items-center justify-center px-5">
-            <Text className="text-center font-bricolage-medium text-[16px] text-light-muted dark:text-dark-muted">
-              No pinned notes yet
-            </Text>
-          </View>
-        ) : filter === "Recent" && displayedNotes.length === 0 ? (
-          <View className="mt-12 flex-1 items-center justify-center px-5">
-            <Text className="text-center font-bricolage-medium text-[16px] text-light-muted dark:text-dark-muted">
-              No recent notes
-            </Text>
-          </View>
-        ) : displayedNotes.length > 0 ? (
-          <PhotoGrid notes={displayedNotes} />
-        ) : (
-          <View className="mt-12 items-center px-5">
-            <EmptyIllustration
-              size={140}
-              scheme={theme === "dark" ? "dark" : "light"}
-            />
-
-            <Text className="mt-6 text-center font-bricolage-bold text-[32px] leading-[36px] tracking-[-0.035em] text-light-fg dark:text-dark-fg">
-              Your library is empty
-            </Text>
-
-            <Text className="mt-3 text-center font-bricolage-medium text-[16px] leading-6 text-light-muted dark:text-dark-muted">
-              Add a photo and a line about it. It will show up here.
-            </Text>
-          </View>
-        )}
-
-        <ConfirmDialog
-          visible={showFailedBackupPopUp && !showRestorePopUp}
-          title="Some notes couldn't be backed up"
-          message={
-            "Some changes couldn't be backed up after multiple attempts.\n\nYou can review them from Settings."
-          }
-          cancelLabel="Not now"
-          confirmLabel="Show"
-          onCancel={handleFailedBackupCancellation}
-          onConfirm={handleFailedBackupConfirmation}
-          dismissOnBackdrop={false}
-        />
-        <ConfirmDialog
-          visible={showRestorePopUp}
-          title="Restore your old notes?"
-          message={
-            "We found your previously backed-up notes. Would you like to restore them now?\n\nNote: You can also restore them anytime from Settings."
-          }
-          cancelLabel="Not now"
-          confirmLabel="Restore now"
-          onCancel={handleRestoreCancellation}
-          onConfirm={handleRestoreConfirmation}
-          dismissOnBackdrop={false}
-        />
-
-        <ErrorCard
-          visible={!!error}
-          message={error ?? "Something went wrong !"}
-          onClose={() => setError(null)}
-        />
-      </ScrollView>
+      <ErrorCard
+        visible={!!error}
+        message={error ?? "Something went wrong !"}
+        onClose={() => setError(null)}
+      />
     </Screen>
   );
 };

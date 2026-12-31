@@ -28,7 +28,7 @@ const SyncManager = () => {
 
       interval = setInterval(() => {
         sync();
-      }, 5000);
+      }, 60000);
     } else if (networkState.type === "CELLULAR" && !wifiOnly) {
       sync();
 
@@ -49,7 +49,6 @@ const SyncManager = () => {
     sync,
   ]);
 
-  // App foreground aate hi sync
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
       const wasBackground =

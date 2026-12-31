@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactElement, ReactNode } from "react";
 import { Note } from "./note";
 import { Href } from "expo-router";
 import { TextInputProps, ViewStyle } from "react-native";
@@ -19,8 +19,10 @@ export type TabBarProps = {
 
 export type PhotoGridProps = {
   notes: Note[];
+  header: ReactElement;
+  empty: ReactElement;
+  bottomPadding: number;
 };
-
 export type PhotoTileProps = {
   note: Note;
   height: number;
@@ -161,3 +163,16 @@ export type SaveResult =
   | { status: "success" }
   | { status: "permission-denied"; canAskAgain: boolean }
   | { status: "error" };
+
+export type LibraryHeaderProps = {
+  theme: string;
+  count: number;
+  filter: string | null;
+  onFilterChange: (filter: string) => void;
+};
+
+export type LibraryEmptyProps = {
+  loading: boolean;
+  filter: string | null;
+  theme: string;
+};
