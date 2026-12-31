@@ -1,12 +1,4 @@
-import {
-  Image,
-  ScrollView,
-  Share,
-  Text,
-  View,
-  Modal,
-  Pressable,
-} from "react-native";
+import { Image, ScrollView, Text, View, Modal, Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   IconButton,
@@ -25,9 +17,12 @@ import {
   X,
 } from "lucide-react-native";
 import useAuthStore from "../../store/AuthStore";
+import { useShareNote } from "../../hooks/useShareNote";
 
 export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
   const { deleteNote, getNotes, setPinned } = useNotes();
+
+  const { shareNote, isSharing } = useShareNote();
 
   const user = useAuthStore((state) => state.user);
 
@@ -98,6 +93,16 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
     }
   };
 
+  const handleShare = async () => {
+    try {
+      await shareNote(note);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Unable to share note."
+      );
+    }
+  };
+
   return (
     <View className="flex-1 bg-light-sheet dark:bg-dark-sheet">
       <View className="absolute left-0 right-0 top-0 h-[440px] bg-light-card dark:bg-dark-card">
@@ -147,14 +152,10 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
       <IconButton
         overlay
         label="Share note"
-        onPress={() =>
-          Share.share({
-            message: `${note.title}\n${note.description ?? ""}`,
-          })
-        }
+        onPress={() => void handleShare()}
         className="absolute right-4 top-[56px]"
       >
-        <ShareIcon size={24} color="#ffffff" />
+        <ShareIcon size={24} color={isSharing ? "#aaaaaa" : "#ffffff"} />
       </IconButton>
 
       <ScrollView

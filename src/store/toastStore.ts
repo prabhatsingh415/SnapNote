@@ -10,7 +10,6 @@ const useToastStore = create<ToastState>((set) => ({
   hide: () => set({ toast: null }),
 }));
 
-/** Works anywhere, even outside React components (hooks, API files, sync code). */
 export const toast = {
   success: (message: string) =>
     useToastStore.getState().show(message, "success"),

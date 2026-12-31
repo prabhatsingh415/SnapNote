@@ -52,7 +52,6 @@ export default function LegalScreen({
       className={`flex-1 bg-light-bg dark:bg-dark-bg`}
       style={{ paddingTop: insets.top }}
     >
-      {/* Header */}
       <View
         className={`flex-row items-center border-b border-light-line px-[18px] py-4 dark:border-dark-line`}
       >

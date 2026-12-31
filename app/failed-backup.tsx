@@ -9,9 +9,7 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react-native";
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
-
+import { useShareNote } from "../src/hooks/useShareNote";
 import { Screen, Loader, ErrorCard } from "../src/components/ui";
 import { useNotes } from "../src/db/useNotes";
 import { Note } from "../src/types/note";
@@ -24,13 +22,11 @@ export default function FailedBackup() {
   const user = useAuthStore((state) => state.user);
 
   const { getFailedBackupNotes } = useNotes();
+  const { shareNote, isSharing } = useShareNote();
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [exportingKey, setExportingKey] = useState<string | null>(null);
-
-  const exportingRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -71,101 +67,13 @@ export default function FailedBackup() {
     }, [user?.id, getFailedBackupNotes])
   );
 
-  const openShareSheet = async (uri: string, mimeType: string) => {
-    const available = await Sharing.isAvailableAsync();
-
-    if (!available) {
-      throw new Error("File sharing is not available.");
-    }
-
-    await Sharing.shareAsync(uri, {
-      mimeType,
-      dialogTitle: "Save your note outside the app",
-    });
-  };
-
-  const handleExportPhoto = async (note: Note) => {
-    if (exportingRef.current) return;
-
-    exportingRef.current = true;
-    setExportingKey(`${note.id}-photo`);
-
+  const handleExport = async (note: Note) => {
     try {
-      if (!note.imageUri) {
-        throw new Error("This note has no local photo.");
-      }
-
-      const sourceFile = new File(note.imageUri);
-
-      if (!sourceFile.exists) {
-        throw new Error(
-          "The original photo is no longer available on this device."
-        );
-      }
-
-      // Preserve the original file extension.
-      // Copy the photo without recompressing it.
-      const extension =
-        sourceFile.name.split(".").pop()?.toLowerCase() || "jpg";
-
-      const exportFile = new File(
-        Paths.cache,
-        `SnapNote-${note.id}-photo.${extension}`
-      );
-
-      if (exportFile.exists) {
-        exportFile.delete();
-      }
-
-      sourceFile.copy(exportFile);
-
-      await openShareSheet(
-        exportFile.uri,
-        sourceFile.type || "application/octet-stream"
-      );
+      await shareNote(note);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Unable to export this photo."
+        error instanceof Error ? error.message : "Unable to export note."
       );
-    } finally {
-      exportingRef.current = false;
-      setExportingKey(null);
-    }
-  };
-
-  const handleExportText = async (note: Note) => {
-    if (exportingRef.current) return;
-
-    exportingRef.current = true;
-    setExportingKey(`${note.id}-text`);
-
-    try {
-      const exportFile = new File(Paths.cache, `SnapNote-${note.id}-note.txt`);
-
-      const content = [
-        "SnapNote",
-        "",
-        `Title: ${note.title || "Untitled note"}`,
-        "",
-        "Description:",
-        note.description || "No description",
-      ].join("\n");
-
-      if (exportFile.exists) {
-        exportFile.delete();
-      }
-
-      exportFile.create();
-      exportFile.write(content);
-
-      await openShareSheet(exportFile.uri, "text/plain");
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Unable to export this note."
-      );
-    } finally {
-      exportingRef.current = false;
-      setExportingKey(null);
     }
   };
 
@@ -178,7 +86,6 @@ export default function FailedBackup() {
         }}
         className="px-5"
       >
-        {/* HEADER */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -200,7 +107,6 @@ export default function FailedBackup() {
           <Loader message="Loading failed backups..." className="mt-32" />
         ) : (
           <>
-            {/* WARNING */}
             <View className="mt-6 rounded-2xl bg-light-card p-4 dark:bg-dark-card">
               <View className="flex-row items-center gap-2">
                 <CloudOff size={20} className="text-yellow-300" />
@@ -212,8 +118,8 @@ export default function FailedBackup() {
 
               <Text className="mt-3 font-bricolage-medium text-[14px] leading-5 text-light-muted dark:text-dark-muted">
                 These notes couldn't be backed up to the cloud. Export your
-                photos and note text to Files, Drive, or another safe location
-                before uninstalling or reinstalling the app.
+                complete notes to Files, Drive, or another safe location before
+                uninstalling or reinstalling the app.
               </Text>
 
               <Text className="mt-3 font-bricolage-medium text-[13px] leading-5 text-yellow-300">
@@ -223,7 +129,6 @@ export default function FailedBackup() {
             </View>
 
             {notes.length === 0 ? (
-              /* EMPTY STATE */
               <View className="mt-16 items-center justify-center px-5">
                 <CloudOff
                   size={40}
@@ -240,7 +145,6 @@ export default function FailedBackup() {
                 </Text>
               </View>
             ) : (
-              /* FAILED NOTES */
               <View className="mt-6 gap-3">
                 <Text className="font-mono text-[12px] text-light-muted dark:text-dark-muted">
                   EXPORT YOUR LOCAL NOTES
@@ -251,7 +155,6 @@ export default function FailedBackup() {
                     key={note.id}
                     className="gap-4 rounded-2xl bg-light-card p-4 dark:bg-dark-card"
                   >
-                    {/* NOTE CONTENT */}
                     <View className="flex-row items-center gap-4">
                       {note.imageUri ? (
                         <Image
@@ -289,42 +192,17 @@ export default function FailedBackup() {
                       </View>
                     </View>
 
-                    {/* EXPORT PHOTO */}
-                    {note.imageUri && (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Export photo"
-                        disabled={exportingKey !== null}
-                        onPress={() => void handleExportPhoto(note)}
-                        className="h-[48px] flex-row items-center justify-center gap-2 rounded-full border border-yellow-300"
-                      >
-                        <ImageIcon size={18} color="#FDE047" />
-
-                        <Text className="font-bricolage-bold text-[15px] text-yellow-300">
-                          {exportingKey === `${note.id}-photo`
-                            ? "Opening..."
-                            : "Export photo"}
-                        </Text>
-                      </Pressable>
-                    )}
-
-                    {/* EXPORT NOTE TEXT */}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Export note text"
-                      disabled={exportingKey !== null}
-                      onPress={() => void handleExportText(note)}
-                      className="h-[48px] flex-row items-center justify-center gap-2 rounded-full border border-light-fg/20 dark:border-dark-fg/20"
+                      accessibilityLabel="Export complete note"
+                      disabled={isSharing}
+                      onPress={() => void handleExport(note)}
+                      className="h-[48px] flex-row items-center justify-center gap-2 rounded-full border border-yellow-300"
                     >
-                      <FileText
-                        size={18}
-                        className="text-light-fg dark:text-dark-fg"
-                      />
+                      <FileText size={18} color="#FDE047" />
 
-                      <Text className="font-bricolage-bold text-[15px] text-light-fg dark:text-dark-fg">
-                        {exportingKey === `${note.id}-text`
-                          ? "Opening..."
-                          : "Export note text"}
+                      <Text className="font-bricolage-bold text-[15px] text-yellow-300">
+                        {isSharing ? "Opening..." : "Export complete note"}
                       </Text>
                     </Pressable>
                   </View>
@@ -332,7 +210,6 @@ export default function FailedBackup() {
               </View>
             )}
 
-            {/* FOOTER */}
             {notes.length > 0 && (
               <View className="mt-6 flex-row items-start gap-2">
                 <Download
@@ -341,8 +218,8 @@ export default function FailedBackup() {
                 />
 
                 <Text className="flex-1 font-bricolage-medium text-[12px] leading-5 text-light-muted dark:text-dark-muted">
-                  Export both files for each note. Photos are shared separately
-                  from note text.
+                  Export each note as a single PDF containing its photo, title
+                  and description.
                 </Text>
               </View>
             )}

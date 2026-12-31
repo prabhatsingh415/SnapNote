@@ -86,8 +86,6 @@ export const useRestoreNotes = () => {
     };
 
     for (let i = 0; i < backendNotes.length; i += RESTORE_CONCURRENCY) {
-      const batchStart = Date.now(); // ADD
-
       const batch = backendNotes.slice(i, i + RESTORE_CONCURRENCY);
 
       const outcomes = await Promise.allSettled(
@@ -99,9 +97,8 @@ export const useRestoreNotes = () => {
           throw outcome.reason;
         }
       }
-      const batchDuration = (Date.now() - batchStart) / 1000;
     }
-    const duration = (Date.now() - startTime) / 1000;
+
     return result;
   };
 

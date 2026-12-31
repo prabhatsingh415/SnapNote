@@ -185,7 +185,6 @@ export default function Settings() {
           Settings
         </Text>
 
-        {/* ACCOUNT */}
         <SettingsGroup title="ACCOUNT">
           <SettingsRow
             label="Name"
@@ -194,7 +193,6 @@ export default function Settings() {
           <SettingsRow label="Email" value={user?.email} />
         </SettingsGroup>
 
-        {/* APPEARANCE */}
         <SettingsGroup title="APPEARANCE">
           <View className="p-3">
             <SegmentedControl
@@ -209,7 +207,6 @@ export default function Settings() {
           </View>
         </SettingsGroup>
 
-        {/* SYNC */}
         <SettingsGroup title="SYNC">
           <SettingsRow
             label="Auto sync"
@@ -247,7 +244,6 @@ export default function Settings() {
           )}
         </SettingsGroup>
 
-        {/* STORAGE */}
         <SettingsGroup title="STORAGE">
           <SettingsRow
             label="Compress photos"
@@ -287,7 +283,6 @@ export default function Settings() {
           />
         </SettingsGroup>
 
-        {/* ABOUT */}
         <SettingsGroup title="ABOUT">
           <SettingsRow label="Version" value="1.0.0" />
           <SettingsRow
@@ -324,7 +319,6 @@ export default function Settings() {
           </Pressable>
         )}
 
-        {/* Sync Now */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sync Now"
@@ -337,7 +331,6 @@ export default function Settings() {
           </Text>
         </Pressable>
 
-        {/* LOGOUT */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Log out"
