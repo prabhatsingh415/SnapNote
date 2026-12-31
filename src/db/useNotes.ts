@@ -100,14 +100,31 @@ export const useNotes = () => {
   );
 
   const setPinned = async (id: string, pinned: boolean, userId: string) => {
-    await db.runAsync(
-      `UPDATE notes
-     SET pinned = ?
-     WHERE id = ? AND userId = ?`,
-      pinned ? 1 : 0,
-      id,
-      userId
-    );
+    await db.withTransactionAsync(async () => {
+      const result = await db.runAsync(
+        `UPDATE notes
+       SET pinned = ?
+       WHERE id = ? AND userId = ?`,
+        pinned ? 1 : 0,
+        id,
+        userId
+      );
+
+      if (result.changes === 0) {
+        throw new Error("Note not found");
+      }
+
+      const payload = JSON.stringify({
+        pinned,
+      });
+
+      await pushQueue({
+        userId,
+        noteId: id,
+        operation: Operation.TOGGLE_PIN,
+        payload,
+      });
+    });
   };
 
   // UPDATE
@@ -212,6 +229,7 @@ export const useNotes = () => {
     description: string | null;
     createdAt: number;
     updatedAt: number;
+    pinned: boolean;
   }): Promise<boolean> => {
     const result = await db.runAsync(
       `INSERT OR IGNORE INTO notes
@@ -231,7 +249,7 @@ export const useNotes = () => {
       SyncStatus.SYNCED,
       note.createdAt,
       note.updatedAt,
-      0,
+      note.pinned ? 1 : 0,
       note.id,
       note.userId,
       Operation.DELETE

@@ -8,6 +8,7 @@ import {
   createNoteOnBackend,
   updateNoteOnBackend,
   deleteNoteOnBackend,
+  togglePinOnBackend,
 } from "../api/notesApi";
 import useSettingsStore from "../store/settingsStore";
 import { useCallback } from "react";
@@ -43,6 +44,12 @@ export const useSync = () => {
           case Operation.DELETE:
             await deleteNoteOnBackend(item.userId, item.noteId);
             break;
+          case Operation.TOGGLE_PIN:
+            await togglePinOnBackend(item.userId, item.noteId, payload.pinned);
+            break;
+
+          default:
+            return false;
         }
 
         await db.withTransactionAsync(async () => {

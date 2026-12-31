@@ -132,6 +132,26 @@ export const updateNoteOnBackend = async (
   if (!data) throw new Error("Note not found");
 };
 
+export const togglePinOnBackend = async (
+  userId: string,
+  id: string,
+  pinned: boolean
+) => {
+  await verifyUser(userId);
+
+  const { data, error } = await supabase
+    .from("notes")
+    .update({ pinned })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  if (!data) throw new Error("Note not found");
+};
+
 export const deleteNoteOnBackend = async (userId: string, id: string) => {
   await verifyUser(userId);
 
@@ -173,7 +193,8 @@ export const fetchNotesFromBackend = async (
           description,
           image_path,
           created_at,
-          updated_at
+          updated_at,
+          pinned
         `
       )
       .eq("user_id", userId)

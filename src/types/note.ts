@@ -20,6 +20,7 @@ export type NotePayload = {
   imageUri: string;
   createdAt: number;
   updatedAt: number;
+  pinned?: boolean;
 };
 
 export type NoteDetailProps = {
@@ -38,6 +39,7 @@ export type BackendNote = {
   image_path: string;
   created_at: string;
   updated_at: string;
+  pinned: boolean;
 };
 
 export type RestoreResult = {

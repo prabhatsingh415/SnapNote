@@ -62,6 +62,7 @@ export const useRestoreNotes = () => {
           imageUri,
           createdAt: new Date(note.created_at).getTime(),
           updatedAt: new Date(note.updated_at).getTime(),
+          pinned: note.pinned,
         });
 
         if (inserted) {

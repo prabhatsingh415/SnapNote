@@ -1,6 +1,6 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 1;
 
 export async function migrateDB(db: SQLiteDatabase) {
   const result = await db.getFirstAsync<{
@@ -35,7 +35,7 @@ export async function migrateDB(db: SQLiteDatabase) {
         noteId TEXT NOT NULL,
         userId TEXT NOT NULL,
         operation TEXT NOT NULL
-          CHECK (operation IN ('CREATE', 'UPDATE', 'DELETE')),
+          CHECK (operation IN ('CREATE', 'UPDATE', 'DELETE', 'TOGGLE_PIN')),
         payload TEXT,
         createdAt INTEGER NOT NULL,
         retryCount INTEGER NOT NULL DEFAULT 0
