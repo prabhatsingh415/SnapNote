@@ -12,6 +12,8 @@ const isFatalRestoreError = (error: unknown) => {
   );
 };
 
+const RESTORE_CONCURRENCY = 5;
+
 export const useRestoreNotes = () => {
   const user = useAuthStore((state) => state.user);
   const { insertRestoredNote, getRestoreBlockedIds } = useNotes();
@@ -23,6 +25,7 @@ export const useRestoreNotes = () => {
       throw new Error("Not signed in");
     }
 
+    const startTime = Date.now();
     const userId = user.id;
     const backendNotes = await fetchNotesFromBackend(userId);
 
@@ -36,14 +39,14 @@ export const useRestoreNotes = () => {
 
     const blockedIds = await getRestoreBlockedIds(userId);
 
-    for (const note of backendNotes) {
+    const processNote = async (note: (typeof backendNotes)[number]) => {
       if (note.user_id !== userId) {
         throw new Error("User mismatch");
       }
 
       if (blockedIds.has(note.id)) {
         result.skipped++;
-        continue;
+        return;
       }
 
       try {
@@ -79,7 +82,31 @@ export const useRestoreNotes = () => {
         result.failed++;
         result.failedIds.push(note.id);
       }
+    };
+
+    for (let i = 0; i < backendNotes.length; i += RESTORE_CONCURRENCY) {
+      const batchStart = Date.now(); // ADD
+
+      const batch = backendNotes.slice(i, i + RESTORE_CONCURRENCY);
+
+      const outcomes = await Promise.allSettled(
+        batch.map((note) => processNote(note))
+      );
+
+      for (const outcome of outcomes) {
+        if (outcome.status === "rejected") {
+          throw outcome.reason;
+        }
+      }
+      const batchDuration = (Date.now() - batchStart) / 1000;
+
+      console.log(
+        `Batch ${Math.floor(i / RESTORE_CONCURRENCY) + 1}: ${batchDuration}s`
+      );
     }
+    const duration = (Date.now() - startTime) / 1000;
+
+    console.log(`Restore completed in: ${duration} seconds`);
     return result;
   };
 

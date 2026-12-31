@@ -262,7 +262,9 @@ const Home = () => {
         <ConfirmDialog
           visible={showRestorePopUp}
           title="Restore your old notes?"
-          message="We found your previously backed-up notes. Would you like to restore them now?\n\nNote: You can also restore them anytime from Settings."
+          message={
+            "We found your previously backed-up notes. Would you like to restore them now?\n\nNote: You can also restore them anytime from Settings."
+          }
           cancelLabel="Not now"
           confirmLabel="Restore now"
           onCancel={handleRestoreCancellation}
