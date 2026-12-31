@@ -7,7 +7,7 @@ import {
   View,
   useColorScheme as useDeviceColorScheme,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import PhotoGrid from "../../src/components/photo/PhotoGrid";
 import { useNotes } from "../../src/db/useNotes";
 import { Note } from "../../src/types/note";
@@ -27,10 +27,12 @@ import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
 import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
 import { toast } from "../../src/store/toastStore";
 import useRestoreStore from "../../src/store/RestoreStore";
+import { useFailedBackupEligibility } from "../../src/sync/useFailedBackupEligibility";
 
 const Home = () => {
   const insets = useSafeAreaInsets();
   const deviceTheme = useDeviceColorScheme();
+  const router = useRouter();
 
   const selectedTheme = useThemeStore((state) => state.theme);
   const user = useAuthStore((state) => state.user);
@@ -42,6 +44,10 @@ const Home = () => {
 
   const { getNotes } = useNotes();
   const { restoreNow } = useRestoreNotes();
+  const { isOnline, shouldShowRestorePopup, markRestoreHandled } =
+    useRestoreEligibility();
+  const { shouldShowFailedBackupPopup, markFailedBackupHandled } =
+    useFailedBackupEligibility();
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [filter, setFilter] = useState<string | null>("All");
@@ -49,9 +55,8 @@ const Home = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showRestorePopUp, setShowRestorePopUp] = useState<boolean>(false);
-
-  const { isOnline, shouldShowRestorePopup, markRestoreHandled } =
-    useRestoreEligibility();
+  const [showFailedBackupPopUp, setShowFailedBackupPopUp] =
+    useState<boolean>(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,6 +85,56 @@ const Home = () => {
       };
     }, [user?.id, isOnline, shouldShowRestorePopup])
   );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      setShowFailedBackupPopUp(false);
+
+      const checkForFailedBackup = async () => {
+        if (!user?.id || isRestoring) return;
+
+        try {
+          const shouldShow = await shouldShowFailedBackupPopup(user.id);
+
+          if (active) {
+            setShowFailedBackupPopUp(shouldShow);
+          }
+        } catch {}
+      };
+
+      void checkForFailedBackup();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id, isRestoring, shouldShowFailedBackupPopup])
+  );
+
+  const handleFailedBackupCancellation = async () => {
+    if (!user?.id) return;
+
+    try {
+      await markFailedBackupHandled(user.id);
+      setShowFailedBackupPopUp(false);
+    } catch {
+      setError("Something went wrong. Please try again.");
+    }
+  };
+
+  const handleFailedBackupConfirmation = async () => {
+    if (!user?.id) return;
+
+    try {
+      await markFailedBackupHandled(user.id);
+      setShowFailedBackupPopUp(false);
+
+      router.push("/(tabs)/settings");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    }
+  };
 
   const handleRestoreCancellation = async () => {
     try {
@@ -259,6 +314,18 @@ const Home = () => {
           </View>
         )}
 
+        <ConfirmDialog
+          visible={showFailedBackupPopUp && !showRestorePopUp}
+          title="Some notes couldn't be backed up"
+          message={
+            "Some changes couldn't be backed up after multiple attempts.\n\nYou can review them from Settings."
+          }
+          cancelLabel="Not now"
+          confirmLabel="Show"
+          onCancel={handleFailedBackupCancellation}
+          onConfirm={handleFailedBackupConfirmation}
+          dismissOnBackdrop={false}
+        />
         <ConfirmDialog
           visible={showRestorePopUp}
           title="Restore your old notes?"

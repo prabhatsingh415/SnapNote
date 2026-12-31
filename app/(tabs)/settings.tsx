@@ -22,11 +22,13 @@ import { toast } from "../../src/store/toastStore";
 import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
 import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
 import useRestoreStore from "../../src/store/RestoreStore";
+import { useQueue } from "../../src/sync/queue";
 
 export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { sync } = useSync();
+  const { getFailedQueueCount } = useQueue();
 
   const user = useAuthStore((state) => state.user);
   const {
@@ -53,6 +55,7 @@ export default function Settings() {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [showSyncInfo, setShowSyncInfo] = useState<boolean>(false);
   const [showRestoreBtn, setShowRestoreBtn] = useState<boolean>(false);
+  const [failedBackupCount, setFailedBackupCount] = useState<number>(0);
 
   const { isOnline, getMissingRestoreCount, markRestoreHandled } =
     useRestoreEligibility();
@@ -81,6 +84,32 @@ export default function Settings() {
     }, [user?.id, isOnline, getMissingRestoreCount])
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const checkFailedBackups = async () => {
+        if (!user?.id) {
+          setFailedBackupCount(0);
+          return;
+        }
+
+        try {
+          const count = await getFailedQueueCount(user.id);
+
+          if (active) {
+            setFailedBackupCount(count);
+          }
+        } catch {}
+      };
+
+      void checkFailedBackups();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id, getFailedQueueCount])
+  );
   const handleLogout = async () => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -194,7 +223,7 @@ export default function Settings() {
           />
           <SettingsRow
             label="WiFi only"
-            value={wifiOnly ? "On" : "4hr on cellular"}
+            value={wifiOnly ? "On" : "5hr on cellular"}
             accessory={
               <Switch
                 label="WiFi only"
@@ -203,6 +232,19 @@ export default function Settings() {
               />
             }
           />
+          {failedBackupCount > 0 && (
+            <SettingsRow
+              label="Failed backups"
+              value={`${failedBackupCount}`}
+              onPress={() => router.push("/failed-backup")}
+              accessory={
+                <ChevronRight
+                  size={20}
+                  className="text-light-muted dark:text-dark-muted"
+                />
+              }
+            />
+          )}
         </SettingsGroup>
 
         {/* STORAGE */}

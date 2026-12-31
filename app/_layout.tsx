@@ -24,7 +24,6 @@ import useAuthStore from "../src/store/AuthStore";
 import { supabase } from "../src/utils";
 import ProtectedRoute from "../src/components/auth/ProtectedRoute";
 import { ErrorCard, Toast } from "../src/components/ui";
-
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

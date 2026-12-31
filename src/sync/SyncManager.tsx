@@ -32,12 +32,9 @@ const SyncManager = () => {
     } else if (networkState.type === "CELLULAR" && !wifiOnly) {
       sync();
 
-      interval = setInterval(
-        () => {
-          sync();
-        },
-        5 * 60 * 60 * 1000
-      );
+      interval = setInterval(() => {
+        sync();
+      }, 5 * 60 * 60 * 1000);
     }
 
     return () => {

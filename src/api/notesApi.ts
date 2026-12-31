@@ -77,6 +77,7 @@ export const createNoteOnBackend = async (
       title: payload.title,
       description: payload.description ?? null,
       image_path: imagePath,
+      pinned: payload.pinned ?? false,
       created_at: new Date(payload.createdAt).toISOString(),
       updated_at: new Date(payload.updatedAt).toISOString(),
     },
@@ -163,8 +164,6 @@ export const deleteNoteOnBackend = async (userId: string, id: string) => {
     .select("id");
 
   if (error) throw error;
-
-  if (!data?.length) return;
 
   const { error: storageError } = await supabase.storage
     .from(BUCKET)

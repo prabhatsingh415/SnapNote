@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import * as Crypto from "expo-crypto";
 import { QueueItem, NoteParam } from "../types/queue";
+import { MAX_AUTO_RETRY_COUNT } from "./syncConfig";
 
 export const useQueue = () => {
   const db = useSQLiteContext();
@@ -43,7 +44,7 @@ export const useQueue = () => {
       return await db.getAllAsync<QueueItem>(
         `SELECT * FROM sync_queue
        WHERE userId = ?
-       ORDER BY createdAt ASC`,
+       ORDER BY createdAt ASC, rowid ASC`,
         [userId]
       );
     },
@@ -62,10 +63,41 @@ export const useQueue = () => {
     [db]
   );
 
+  const getFailedQueueItems = useCallback(
+    async (userId: string): Promise<QueueItem[]> => {
+      return await db.getAllAsync<QueueItem>(
+        `SELECT *
+       FROM sync_queue
+       WHERE userId = ?
+       AND retryCount >= ?
+       ORDER BY createdAt ASC, rowid ASC`,
+        [userId, MAX_AUTO_RETRY_COUNT]
+      );
+    },
+    [db]
+  );
+
+  const getFailedQueueCount = useCallback(
+    async (userId: string): Promise<number> => {
+      const result = await db.getFirstAsync<{ count: number }>(
+        `SELECT COUNT(*) AS count
+       FROM sync_queue
+       WHERE userId = ?
+       AND retryCount >= ?`,
+        [userId, MAX_AUTO_RETRY_COUNT]
+      );
+
+      return result?.count ?? 0;
+    },
+    [db]
+  );
+
   return {
     pushQueue,
     popQueue,
     getQueue,
     incrementRetryCounter,
+    getFailedQueueItems,
+    getFailedQueueCount,
   };
 };

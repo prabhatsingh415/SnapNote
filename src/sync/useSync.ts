@@ -14,6 +14,9 @@ import useSettingsStore from "../store/settingsStore";
 import { useCallback } from "react";
 import { SyncResult } from "../types/uiProp";
 import useAuthStore from "../store/AuthStore";
+import { MAX_AUTO_RETRY_COUNT } from "./syncConfig";
+
+let isSyncRunning = false;
 
 export const useSync = () => {
   const networkState = useNetworkState();
@@ -53,13 +56,9 @@ export const useSync = () => {
         }
 
         await db.withTransactionAsync(async () => {
-          if (
-            item.operation === Operation.CREATE ||
-            item.operation === Operation.UPDATE
-          ) {
-            await changeStatusToSynced(item.noteId, item.userId);
-          }
           await popQueue(item.id);
+
+          await changeStatusToSynced(item.noteId, item.userId);
         });
 
         return true;
@@ -74,6 +73,10 @@ export const useSync = () => {
     async (manual = false): Promise<SyncResult> => {
       if (!manual && !canSync) return "skipped";
 
+      if (isSyncRunning) return "skipped";
+
+      isSyncRunning = true;
+
       try {
         if (!user?.id) {
           return "failed";
@@ -82,18 +85,36 @@ export const useSync = () => {
         if (queue.length === 0) return "already_synced";
 
         let allSynced = true;
+        const blockedNoteIds = new Set<string>();
 
         for (const item of queue) {
+          if (blockedNoteIds.has(item.noteId)) {
+            allSynced = false;
+            continue;
+          }
+          if (!manual && item.retryCount >= MAX_AUTO_RETRY_COUNT) {
+            allSynced = false;
+            blockedNoteIds.add(item.noteId);
+            continue;
+          }
+
           const success = await processQueueItem(item);
+
           if (!success) {
             allSynced = false;
-            await incrementRetryCounter(item.id);
+            blockedNoteIds.add(item.noteId);
+
+            if (item.retryCount < MAX_AUTO_RETRY_COUNT) {
+              await incrementRetryCounter(item.id);
+            }
           }
         }
 
         return allSynced ? "synced" : "failed";
       } catch {
         return "failed";
+      } finally {
+        isSyncRunning = false;
       }
     },
     [canSync, getQueue, processQueueItem, incrementRetryCounter, user?.id]

@@ -4,6 +4,7 @@ import * as Crypto from "expo-crypto";
 import { Operation, SyncStatus } from "../types/migration";
 import { useQueue } from "../sync/queue";
 import { Note, StoredNote } from "../types/note";
+import { MAX_AUTO_RETRY_COUNT } from "../sync/syncConfig";
 
 const mapNote = (note: StoredNote): Note => ({
   ...note,
@@ -103,9 +104,10 @@ export const useNotes = () => {
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
         `UPDATE notes
-       SET pinned = ?
-       WHERE id = ? AND userId = ?`,
+        SET pinned = ?, status = ?
+        WHERE id = ? AND userId = ?`,
         pinned ? 1 : 0,
+        SyncStatus.PENDING,
         id,
         userId
       );
@@ -212,15 +214,23 @@ export const useNotes = () => {
       await db.runAsync(
         `UPDATE notes
        SET status = ?
-       WHERE id = ? AND userId = ?`,
+       WHERE id = ?
+       AND userId = ?
+       AND NOT EXISTS (
+         SELECT 1
+         FROM sync_queue
+         WHERE noteId = ?
+         AND userId = ?
+       )`,
         SyncStatus.SYNCED,
+        id,
+        userId,
         id,
         userId
       );
     },
     [db]
   );
-
   const insertRestoredNote = async (note: {
     id: string;
     userId: string;
@@ -276,6 +286,25 @@ export const useNotes = () => {
     [db]
   );
 
+  const getFailedBackupNotes = useCallback(
+    async (userId: string): Promise<Note[]> => {
+      return await db.getAllAsync<Note>(
+        `SELECT *
+       FROM notes
+       WHERE userId = ?
+       AND id IN (
+         SELECT noteId
+         FROM sync_queue
+         WHERE userId = ?
+         AND retryCount >= ?
+       )
+       ORDER BY updatedAt DESC`,
+        [userId, userId, MAX_AUTO_RETRY_COUNT]
+      );
+    },
+    [db]
+  );
+
   return {
     createNote,
     getNotes,
@@ -286,5 +315,6 @@ export const useNotes = () => {
     changeStatusToSynced,
     insertRestoredNote,
     getRestoreBlockedIds,
+    getFailedBackupNotes,
   };
 };

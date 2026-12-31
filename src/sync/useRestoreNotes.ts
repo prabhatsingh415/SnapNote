@@ -100,14 +100,8 @@ export const useRestoreNotes = () => {
         }
       }
       const batchDuration = (Date.now() - batchStart) / 1000;
-
-      console.log(
-        `Batch ${Math.floor(i / RESTORE_CONCURRENCY) + 1}: ${batchDuration}s`
-      );
     }
     const duration = (Date.now() - startTime) / 1000;
-
-    console.log(`Restore completed in: ${duration} seconds`);
     return result;
   };
 
