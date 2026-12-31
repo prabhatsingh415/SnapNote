@@ -305,6 +305,20 @@ export const useNotes = () => {
     [db]
   );
 
+  const clearUserData = async (userId: string) => {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `DELETE FROM sync_queue WHERE userId = ?`,
+      userId
+    );
+
+    await db.runAsync(
+      `DELETE FROM notes WHERE userId = ?`,
+      userId
+    );
+  });
+};
+
   return {
     createNote,
     getNotes,
@@ -316,5 +330,6 @@ export const useNotes = () => {
     insertRestoredNote,
     getRestoreBlockedIds,
     getFailedBackupNotes,
+    clearUserData
   };
 };

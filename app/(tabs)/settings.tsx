@@ -16,7 +16,7 @@ import { supabase } from "../../src/utils";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import useAuthStore from "../../src/store/AuthStore";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSync } from "../../src/sync/useSync";
 import { toast } from "../../src/store/toastStore";
 
@@ -24,12 +24,15 @@ import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
 import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
 import useRestoreStore from "../../src/store/RestoreStore";
 import { useQueue } from "../../src/sync/queue";
+import { useNotes } from "../../src/db/useNotes";
 
 export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { sync } = useSync();
   const { getFailedQueueCount } = useQueue();
+
+  const { clearUserData } = useNotes();
 
   const user = useAuthStore((state) => state.user);
   const {
@@ -47,6 +50,9 @@ export default function Settings() {
   const { theme, setTheme } = useThemeStore();
 
   const { restoreNow } = useRestoreNotes();
+  const { isOnline, getMissingRestoreCount, markRestoreHandled } =
+    useRestoreEligibility();
+
   const isRestoring = useRestoreStore((state) => state.isRestoring);
   const startRestore = useRestoreStore((state) => state.startRestore);
   const finishRestore = useRestoreStore((state) => state.finishRestore);
@@ -61,8 +67,9 @@ export default function Settings() {
     "logout" | "delete" | null
   >(null);
 
-  const { isOnline, getMissingRestoreCount, markRestoreHandled } =
-    useRestoreEligibility();
+  const [deleting, setDeleting] = useState(false);
+
+  const accountDeleted = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -177,6 +184,49 @@ export default function Settings() {
       setError("Something went wrong. Failed to restore notes.");
     } finally {
       finishRestore();
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleting || !user?.id) return;
+
+    try {
+      setDeleting(true);
+      setError(null);
+
+      if (!accountDeleted.current) {
+        const { data, error } = await supabase.functions.invoke(
+          "delete-account"
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error("Account deletion failed");
+        }
+
+        accountDeleted.current = true;
+      }
+
+      await clearUserData(user.id);
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+
+      if (signOutError) {
+        setError("Account deleted, but local sign-out failed.");
+        return;
+      }
+
+      await GoogleSignin.signOut().catch(() => {});
+    } catch {
+      setError(
+        accountDeleted.current
+          ? "Account deleted. Local cleanup failed. Please retry."
+          : "Failed to delete account. Please try again."
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -340,7 +390,7 @@ export default function Settings() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Log out"
-          onPress={handleLogout}
+          onPress={() => setConfirmationAction("logout")}
           className="h-[48px] items-center justify-center rounded-full border border-light-dangerLine dark:border-dark-dangerLine"
         >
           <Text className="font-bricolage-bold text-[16px] text-light-danger dark:text-dark-danger">
@@ -351,11 +401,12 @@ export default function Settings() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete Account"
+          disabled={deleting}
           onPress={() => setConfirmationAction("delete")}
           className="mt-3 h-[48px] items-center justify-center rounded-full border border-light-dangerLine dark:border-dark-dangerLine"
         >
           <Text className="font-bricolage-bold text-[16px] text-light-danger dark:text-dark-danger">
-            Delete Account
+            {deleting ? "Deleting..." : "Delete Account"}
           </Text>
         </Pressable>
       </ScrollView>
@@ -390,7 +441,7 @@ export default function Settings() {
           }
 
           if (action === "delete") {
-            // Connect after secure account-deletion endpoint is ready.
+            void handleDeleteAccount();
           }
         }}
         dismissOnBackdrop={true}

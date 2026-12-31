@@ -122,3 +122,8 @@ export const useSync = () => {
 
   return { sync, canSync };
 };
+
+{/*$  npx tsc --noEmit
+ npx knip
+ npm test
+ npm audit */}
