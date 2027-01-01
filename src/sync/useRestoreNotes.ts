@@ -8,7 +8,7 @@ const isFatalRestoreError = (error: unknown) => {
   const message = error instanceof Error ? error.message : "";
 
   return ["User mismatch", "Not signed in", "Not authenticated"].includes(
-    message
+    message,
   );
 };
 
@@ -19,13 +19,12 @@ export const useRestoreNotes = () => {
   const { insertRestoredNote, getRestoreBlockedIds } = useNotes();
 
   const restoreNow = async (
-    onNoteRestored?: () => Promise<void>
+    onNoteRestored?: () => Promise<void>,
   ): Promise<RestoreResult> => {
     if (!user?.id) {
       throw new Error("Not signed in");
     }
 
-    const startTime = Date.now();
     const userId = user.id;
     const backendNotes = await fetchNotesFromBackend(userId);
 
@@ -89,7 +88,7 @@ export const useRestoreNotes = () => {
       const batch = backendNotes.slice(i, i + RESTORE_CONCURRENCY);
 
       const outcomes = await Promise.allSettled(
-        batch.map((note) => processNote(note))
+        batch.map((note) => processNote(note)),
       );
 
       for (const outcome of outcomes) {

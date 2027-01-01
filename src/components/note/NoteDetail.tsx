@@ -88,7 +88,7 @@ export default function NoteDetail({ note, onBack, onEdit }: NoteDetailProps) {
       }
       await setPinned(note.id, nextPinned, user.id);
       setPinnedState(nextPinned);
-    } catch (error) {
+    } catch {
       setError("Failed to update pinned status. Please try again.");
     }
   };

@@ -13,18 +13,17 @@ import useAuthStore from "../../src/store/AuthStore";
 export default function PinnedNotes() {
   const { getNotes } = useNotes();
   const insets = useSafeAreaInsets();
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
-  const pinnedNotes = loadedUserId === user?.id ? filterPinned(notes) : [];
+  const pinnedNotes = loadedUserId === userId ? filterPinned(notes) : [];
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const userId = user?.id;
 
       setNotes([]);
       setLoadedUserId(null);
@@ -40,7 +39,7 @@ export default function PinnedNotes() {
 
       const fetchNotes = async () => {
         try {
-          const data = await getNotes(user.id);
+          const data = await getNotes(userId);
 
           if (active) {
             setNotes(data);
@@ -62,7 +61,7 @@ export default function PinnedNotes() {
       return () => {
         active = false;
       };
-    }, [getNotes, user?.id])
+    }, [getNotes, userId])
   );
 
   return (

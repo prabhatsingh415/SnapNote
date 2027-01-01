@@ -74,7 +74,7 @@ export default function CameraScreen() {
         pathname: "/create/new-note",
         params: { imageUri: encodeURIComponent(imageUri) },
       });
-    } catch (error) {
+    } catch {
       setError("Failed to capture the photo. Please try again.");
     } finally {
       setBusy(false);

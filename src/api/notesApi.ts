@@ -48,7 +48,7 @@ const uploadPhoto = async (userId: string, noteId: string, uri: string) => {
 
 export const createNoteOnBackend = async (
   userId: string,
-  payload: NotePayload
+  payload: NotePayload,
 ) => {
   await verifyUser(userId);
 
@@ -81,7 +81,7 @@ export const createNoteOnBackend = async (
       created_at: new Date(payload.createdAt).toISOString(),
       updated_at: new Date(payload.updatedAt).toISOString(),
     },
-    { onConflict: "id" }
+    { onConflict: "id" },
   );
 
   if (error) throw error;
@@ -90,7 +90,7 @@ export const createNoteOnBackend = async (
 export const updateNoteOnBackend = async (
   userId: string,
   id: string,
-  payload: Partial<NotePayload>
+  payload: Partial<NotePayload>,
 ) => {
   await verifyUser(userId);
 
@@ -136,7 +136,7 @@ export const updateNoteOnBackend = async (
 export const togglePinOnBackend = async (
   userId: string,
   id: string,
-  pinned: boolean
+  pinned: boolean,
 ) => {
   await verifyUser(userId);
 
@@ -156,7 +156,7 @@ export const togglePinOnBackend = async (
 export const deleteNoteOnBackend = async (userId: string, id: string) => {
   await verifyUser(userId);
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("notes")
     .delete()
     .eq("id", id)
@@ -173,7 +173,7 @@ export const deleteNoteOnBackend = async (userId: string, id: string) => {
 };
 
 export const fetchNotesFromBackend = async (
-  userId: string
+  userId: string,
 ): Promise<BackendNote[]> => {
   await verifyUser(userId);
 
@@ -194,7 +194,7 @@ export const fetchNotesFromBackend = async (
           created_at,
           updated_at,
           pinned
-        `
+        `,
       )
       .eq("user_id", userId)
       .order("created_at", {
@@ -228,7 +228,7 @@ export const fetchNotesFromBackend = async (
 export const downloadNotePhoto = async (
   userId: string,
   noteId: string,
-  imagePath: string
+  imagePath: string,
 ): Promise<Uint8Array> => {
   await verifyUser(userId);
 
@@ -260,7 +260,7 @@ export const downloadNotePhoto = async (
         apikey: supabaseKey,
         Authorization: `Bearer ${accessToken}`,
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -279,7 +279,7 @@ export const downloadNotePhoto = async (
 };
 
 export const fetchBackendNoteIds = async (
-  userId: string
+  userId: string,
 ): Promise<string[]> => {
   await verifyUser(userId);
 

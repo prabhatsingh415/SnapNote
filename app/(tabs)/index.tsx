@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Text,
   View,
   useColorScheme as useDeviceColorScheme,
@@ -13,14 +12,7 @@ import { Note } from "../../src/types/note";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useThemeStore from "../../src/store/themeStore";
 import { filterPinned } from "../../src/utils";
-import {
-  Chip,
-  Screen,
-  Loader,
-  EmptyIllustration,
-  ErrorCard,
-  ConfirmDialog,
-} from "../../src/components/ui";
+import { Screen, ErrorCard, ConfirmDialog } from "../../src/components/ui";
 import useAuthStore from "../../src/store/AuthStore";
 import { useRestoreEligibility } from "../../src/sync/useRestoreEligibility";
 import { useRestoreNotes } from "../../src/sync/useRestoreNotes";
@@ -36,7 +28,7 @@ const Home = () => {
   const router = useRouter();
 
   const selectedTheme = useThemeStore((state) => state.theme);
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const isRestoring = useRestoreStore((state) => state.isRestoring);
 
   const startRestore = useRestoreStore((state) => state.startRestore);
@@ -65,14 +57,14 @@ const Home = () => {
       let active = true;
 
       const checkForRestore = async () => {
-        if (!user?.id || !isOnline) return;
+        if (!userId || !isOnline) return;
         if (useRestoreStore.getState().isRestoring) {
           setShowRestorePopUp(false);
           return;
         }
 
         try {
-          const shouldShow = await shouldShowRestorePopup(user.id);
+          const shouldShow = await shouldShowRestorePopup(userId);
 
           if (active && !useRestoreStore.getState().isRestoring) {
             setShowRestorePopUp(shouldShow);
@@ -85,7 +77,7 @@ const Home = () => {
       return () => {
         active = false;
       };
-    }, [user?.id, isOnline, shouldShowRestorePopup])
+    }, [userId, isOnline, shouldShowRestorePopup])
   );
 
   useFocusEffect(
@@ -95,10 +87,10 @@ const Home = () => {
       setShowFailedBackupPopUp(false);
 
       const checkForFailedBackup = async () => {
-        if (!user?.id || isRestoring) return;
+        if (!userId || isRestoring) return;
 
         try {
-          const shouldShow = await shouldShowFailedBackupPopup(user.id);
+          const shouldShow = await shouldShowFailedBackupPopup(userId);
 
           if (active) {
             setShowFailedBackupPopUp(shouldShow);
@@ -111,14 +103,14 @@ const Home = () => {
       return () => {
         active = false;
       };
-    }, [user?.id, isRestoring, shouldShowFailedBackupPopup])
+    }, [userId, isRestoring, shouldShowFailedBackupPopup])
   );
 
   const handleFailedBackupCancellation = async () => {
-    if (!user?.id) return;
+    if (!userId) return;
 
     try {
-      await markFailedBackupHandled(user.id);
+      await markFailedBackupHandled(userId);
       setShowFailedBackupPopUp(false);
     } catch {
       setError("Something went wrong. Please try again.");
@@ -126,10 +118,10 @@ const Home = () => {
   };
 
   const handleFailedBackupConfirmation = async () => {
-    if (!user?.id) return;
+    if (!userId) return;
 
     try {
-      await markFailedBackupHandled(user.id);
+      await markFailedBackupHandled(userId);
       setShowFailedBackupPopUp(false);
 
       router.push("/(tabs)/settings");
@@ -139,9 +131,9 @@ const Home = () => {
   };
 
   const handleRestoreCancellation = async () => {
-    if (!user?.id) return;
+    if (!userId) return;
     try {
-      await markRestoreHandled(user.id);
+      await markRestoreHandled(userId);
       setShowRestorePopUp(false);
     } catch {
       setError("Something went wrong. Please try again.");
@@ -149,7 +141,7 @@ const Home = () => {
   };
 
   const handleRestoreConfirmation = async () => {
-    if (!user?.id || !isOnline) return;
+    if (!userId || !isOnline) return;
 
     const started = startRestore();
 
@@ -158,17 +150,17 @@ const Home = () => {
 
     try {
       const result = await restoreNow(async () => {
-        const data = await getNotes(user.id);
+        const data = await getNotes(userId);
         setNotes(data);
       });
-      const data = await getNotes(user.id);
+      const data = await getNotes(userId);
 
-      if (useAuthStore.getState().user?.id === user.id) {
+      if (useAuthStore.getState().user?.id === userId) {
         setNotes(data);
-        setLoadedUserId(user.id);
+        setLoadedUserId(userId);
       }
 
-      await markRestoreHandled(user.id);
+      await markRestoreHandled(userId);
       if (result.failed > 0) {
         toast.error(
           `${result.restored} restored, ${result.failed} failed. Retry from Settings.`
@@ -187,7 +179,6 @@ const Home = () => {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const userId = user?.id;
 
       setNotes([]);
       setLoadedUserId(null);
@@ -204,7 +195,7 @@ const Home = () => {
 
       const fetchNotes = async () => {
         try {
-          const data = await getNotes(user.id);
+          const data = await getNotes(userId);
 
           if (active) {
             setNotes(data);
@@ -226,7 +217,7 @@ const Home = () => {
       return () => {
         active = false;
       };
-    }, [getNotes, user?.id])
+    }, [getNotes, userId])
   );
 
   const theme =
@@ -234,7 +225,7 @@ const Home = () => {
   const recentCutoff =
     recentAsOf === null ? null : recentAsOf - 7 * 24 * 60 * 60 * 1000;
 
-  const currentNotes = loadedUserId === user?.id ? notes : [];
+  const currentNotes = loadedUserId === userId ? notes : [];
 
   const displayedNotes =
     filter === "Pinned"
@@ -268,7 +259,7 @@ const Home = () => {
       )}
 
       <PhotoGrid
-        notes={loading || loadedUserId !== user?.id ? [] : displayedNotes}
+        notes={loading || loadedUserId !== userId ? [] : displayedNotes}
         header={
           <LibraryHeader
             theme={theme}

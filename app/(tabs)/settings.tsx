@@ -35,7 +35,9 @@ export default function Settings() {
 
   const { clearUserData } = useNotes();
 
+  const userId = useAuthStore((state) => state.user?.id);
   const user = useAuthStore((state) => state.user);
+
   const {
     autoSync,
     wifiOnly,
@@ -78,10 +80,10 @@ export default function Settings() {
       let active = true;
 
       const checkRestore = async () => {
-        if (!user?.id || !isOnline) return;
+        if (!userId || !isOnline) return;
 
         try {
-          const count = await getMissingRestoreCount(user.id);
+          const count = await getMissingRestoreCount(userId);
 
           if (active) {
             setShowRestoreBtn(count > 0);
@@ -94,7 +96,7 @@ export default function Settings() {
       return () => {
         active = false;
       };
-    }, [user?.id, isOnline, getMissingRestoreCount])
+    }, [userId, isOnline, getMissingRestoreCount])
   );
 
   useFocusEffect(
@@ -102,13 +104,13 @@ export default function Settings() {
       let active = true;
 
       const checkFailedBackups = async () => {
-        if (!user?.id) {
+        if (!userId) {
           setFailedBackupCount(0);
           return;
         }
 
         try {
-          const count = await getFailedQueueCount(user.id);
+          const count = await getFailedQueueCount(userId);
 
           if (active) {
             setFailedBackupCount(count);
@@ -121,11 +123,11 @@ export default function Settings() {
       return () => {
         active = false;
       };
-    }, [user?.id, getFailedQueueCount])
+    }, [userId, getFailedQueueCount])
   );
 
   const handleLogout = async () => {
-    if (loggingOut || deleting || !user?.id) return;
+    if (loggingOut || deleting || !userId) return;
     try {
       setLoggingOut(true);
       const { error } = await supabase.auth.signOut();
@@ -165,7 +167,7 @@ export default function Settings() {
   };
 
   const handleRestore = async () => {
-    if (!user?.id || !isOnline) return;
+    if (!userId || !isOnline) return;
 
     const started = startRestore();
 
@@ -174,11 +176,11 @@ export default function Settings() {
     try {
       const result = await restoreNow();
 
-      const count = await getMissingRestoreCount(user.id);
+      const count = await getMissingRestoreCount(userId);
 
       setShowRestoreBtn(count > 0);
 
-      await markRestoreHandled(user.id);
+      await markRestoreHandled(userId);
 
       if (result.failed > 0) {
         toast.error(
@@ -187,7 +189,7 @@ export default function Settings() {
       } else {
         toast.success(`${result.restored} notes restored successfully!`);
       }
-    } catch (error) {
+    } catch {
       setError("Something went wrong. Failed to restore notes.");
     } finally {
       finishRestore();
@@ -195,7 +197,7 @@ export default function Settings() {
   };
 
   const handleDeleteAccount = async () => {
-    if (deleting || !user?.id) return;
+    if (deleting || !userId) return;
 
     try {
       setDeleting(true);
@@ -214,7 +216,7 @@ export default function Settings() {
         accountDeleted.current = true;
       }
 
-      await clearUserData(user.id);
+      await clearUserData(userId);
 
       const { error: signOutError } = await supabase.auth.signOut({
         scope: "local",
@@ -401,6 +403,7 @@ export default function Settings() {
         </Pressable>
 
         <Pressable
+          disabled={deleting || loggingOut}
           accessibilityRole="button"
           accessibilityLabel="Log out"
           onPress={() => setConfirmationAction("logout")}
@@ -414,7 +417,7 @@ export default function Settings() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete Account"
-          disabled={deleting}
+          disabled={deleting || loggingOut}
           onPress={() => setConfirmationAction("delete")}
           className="mt-3 h-[48px] items-center justify-center rounded-full border border-light-dangerLine dark:border-dark-dangerLine"
         >

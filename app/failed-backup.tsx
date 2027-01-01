@@ -20,7 +20,7 @@ export default function FailedBackup() {
   const { colorScheme } = useColorScheme();
   const scheme = colorScheme === "dark" ? "dark" : "light";
 
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const { getFailedBackupNotes } = useNotes();
   const { shareNote, isSharing } = useShareNote();
 
@@ -31,17 +31,19 @@ export default function FailedBackup() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      if (!userId) {
+        setNotes([]);
+        setLoading(false);
+        return;
+      }
+
+      setError(null);
+      setLoading(true);
 
       const fetchFailedNotes = async () => {
-        if (!user?.id) {
-          setNotes([]);
-          setLoading(false);
-          return;
-        }
-
         try {
           setLoading(true);
-          const data = await getFailedBackupNotes(user.id);
+          const data = await getFailedBackupNotes(userId);
           if (active) setNotes(data);
         } catch {
           if (active)
@@ -56,7 +58,7 @@ export default function FailedBackup() {
       return () => {
         active = false;
       };
-    }, [user?.id, getFailedBackupNotes])
+    }, [userId, getFailedBackupNotes])
   );
 
   const handleExport = async (note: Note) => {

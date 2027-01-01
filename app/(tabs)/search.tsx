@@ -19,7 +19,7 @@ export default function Search() {
 
   const { getNotes } = useNotes();
 
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
 
   const [query, setQuery] = useState<string>("");
   const [notes, setNotes] = useState<Note[]>([]);
@@ -29,31 +29,52 @@ export default function Search() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!user?.id) {
+      let active = true;
+
+      setLoading(true);
+      setError(null);
+      setLoadedUserId(null);
+
+      if (!userId) {
         setNotes([]);
         setLoading(false);
-        return;
+
+        return () => {
+          active = false;
+        };
       }
 
       const fetchNotes = async () => {
         try {
-          const data = await getNotes(user.id);
-          setNotes(data);
+          const data = await getNotes(userId);
+
+          if (active) {
+            setNotes(data);
+            setLoadedUserId(userId);
+          }
         } catch {
-          setError("Something went wrong, unable to search notes.");
+          if (active) {
+            setError("Something went wrong, unable to search notes.");
+          }
         } finally {
-          setLoading(false);
+          if (active) {
+            setLoading(false);
+          }
         }
       };
 
       void fetchNotes();
-    }, [getNotes, user?.id])
+
+      return () => {
+        active = false;
+      };
+    }, [getNotes, userId])
   );
 
   const trimmedQuery = query.trim();
   const normalizedQuery = trimmedQuery.toLowerCase();
 
-  const currentNotes = loadedUserId === user?.id ? notes : [];
+  const currentNotes = loadedUserId === userId ? notes : [];
 
   const matchingNotes = currentNotes.filter(
     (note) =>

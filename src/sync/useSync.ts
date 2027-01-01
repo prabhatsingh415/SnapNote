@@ -6,9 +6,9 @@ import { QueueItem } from "../types/queue";
 import { useNotes } from "../db/useNotes";
 import {
   createNoteOnBackend,
-  updateNoteOnBackend,
   deleteNoteOnBackend,
   togglePinOnBackend,
+  updateNoteOnBackend,
 } from "../api/notesApi";
 import useSettingsStore from "../store/settingsStore";
 import { useCallback } from "react";
@@ -21,13 +21,12 @@ let isSyncRunning = false;
 export const useSync = () => {
   const networkState = useNetworkState();
   const db = useSQLiteContext();
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const { changeStatusToSynced } = useNotes();
   const { getQueue, popQueue, incrementRetryCounter } = useQueue();
   const { wifiOnly, autoSync } = useSettingsStore();
 
-  const canSync =
-    autoSync &&
+  const canSync = autoSync &&
     networkState.isConnected &&
     networkState.isInternetReachable &&
     (!wifiOnly || networkState.type === "WIFI");
@@ -66,7 +65,7 @@ export const useSync = () => {
         return false;
       }
     },
-    [db, changeStatusToSynced, popQueue]
+    [db, changeStatusToSynced, popQueue],
   );
 
   const sync = useCallback(
@@ -78,10 +77,10 @@ export const useSync = () => {
       isSyncRunning = true;
 
       try {
-        if (!user?.id) {
+        if (!userId) {
           return "failed";
         }
-        const queue = await getQueue(user.id);
+        const queue = await getQueue(userId);
         if (queue.length === 0) return "already_synced";
 
         let allSynced = true;
@@ -117,13 +116,8 @@ export const useSync = () => {
         isSyncRunning = false;
       }
     },
-    [canSync, getQueue, processQueueItem, incrementRetryCounter, user?.id]
+    [canSync, getQueue, processQueueItem, incrementRetryCounter, userId],
   );
 
   return { sync, canSync };
 };
-
-{/*$  npx tsc --noEmit
- npx knip
- npm test
- npm audit */}
