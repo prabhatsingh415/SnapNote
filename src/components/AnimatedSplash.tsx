@@ -31,7 +31,7 @@ export default function AnimatedSplash({
       style={{ opacity }}
     >
       <Image
-        source={require("../../assets/splash-icon.png")}
+        source={require("../../assets/adaptive-icon.png")}
         resizeMode="contain"
         className="h-[144px] w-[144px]"
       />

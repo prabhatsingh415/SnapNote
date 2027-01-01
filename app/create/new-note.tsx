@@ -2,10 +2,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   AppState,
   Image,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   Text,
   View,
+  Platform,
 } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react-native";
@@ -275,94 +277,106 @@ export default function NewNote() {
 
   return (
     <Screen>
-      <View className="h-[44px] flex-row items-center justify-between px-5 ">
-        <IconButton label="Close new note" onPress={() => router.back()}>
-          <X
-            size={24}
-            strokeWidth={1.9}
-            className="text-light-fg dark:text-dark-fg"
-          />
-        </IconButton>
-        <Text className="font-bricolage-bold text-[17px] text-light-fg dark:text-dark-fg">
-          {isEditing ? "Edit note" : "New note"}
-        </Text>
-        <View className="h-[44px] w-[44px]" />
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        className="px-5 pt-[25px]"
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior="padding"
+        keyboardVerticalOffset={0}
       >
-        <View className="h-[240px] overflow-hidden rounded-[24px] bg-light-card dark:bg-dark-card">
-          {photo ? (
-            <Image
-              source={{ uri: photo }}
-              resizeMode="cover"
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
+        <View className="h-[44px] flex-row items-center justify-between px-5 ">
+          <IconButton label="Close new note" onPress={() => router.back()}>
+            <X
+              size={24}
+              strokeWidth={1.9}
+              className="text-light-fg dark:text-dark-fg"
+            />
+          </IconButton>
+          <Text className="font-bricolage-bold text-[17px] text-light-fg dark:text-dark-fg">
+            {isEditing ? "Edit note" : "New note"}
+          </Text>
+          <View className="h-[44px] w-[44px]" />
+        </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          className="px-5 pt-[25px]"
+          contentContainerStyle={{
+            paddingBottom: 180,
+            flexGrow: 1,
+          }}
+        >
+          <View className="h-[240px] overflow-hidden rounded-[24px] bg-light-card dark:bg-dark-card">
+            {photo ? (
+              <Image
+                source={{ uri: photo }}
+                resizeMode="cover"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "100%",
+                }}
+              />
+            ) : null}
+
+            <Pressable
+              onPress={changePhoto}
+              accessibilityRole="button"
+              accessibilityLabel={photo ? "Change photo" : "Choose photo"}
+              className={
+                photo
+                  ? "absolute bottom-4 right-4 h-[44px] items-center justify-center rounded-full bg-accent px-4"
+                  : "absolute bottom-4 right-4 h-[44px]"
+              }
+            >
+              {photo ? (
+                <Text className="font-bricolage-bold text-[16px] text-accent-ink">
+                  Change photo
+                </Text>
+              ) : null}
+            </Pressable>
+          </View>
+          <View className="mt-[18px]">
+            <Field
+              label="Title *"
+              value={title}
+              onChangeText={(value) => {
+                setTitle(value);
+                if (titleError) setTitleError("");
               }}
             />
-          ) : null}
-
-          <Pressable
-            onPress={changePhoto}
-            accessibilityRole="button"
-            accessibilityLabel={photo ? "Change photo" : "Choose photo"}
-            className={
-              photo
-                ? "absolute bottom-4 right-4 h-[44px] items-center justify-center rounded-full bg-accent px-4"
-                : "absolute bottom-4 right-4 h-[44px]"
-            }
-          >
-            {photo ? (
-              <Text className="font-bricolage-bold text-[16px] text-accent-ink">
-                Change photo
+            {titleError ? (
+              <Text className="mt-1 text-sm text-red-500">{titleError}</Text>
+            ) : null}
+          </View>
+          <View className="mt-[18px]">
+            <TextArea
+              label="Description (Optional)"
+              value={description}
+              onChangeText={(value) => {
+                setDescription(value);
+                if (descriptionError) setDescriptionError("");
+              }}
+            />
+            {descriptionError ? (
+              <Text className="mt-1 text-sm text-red-500">
+                {descriptionError}
               </Text>
             ) : null}
-          </Pressable>
-        </View>
-        <View className="mt-[18px]">
-          <Field
-            label="Title *"
-            value={title}
-            onChangeText={(value) => {
-              setTitle(value);
-              if (titleError) setTitleError("");
-            }}
-          />
-          {titleError ? (
-            <Text className="mt-1 text-sm text-red-500">{titleError}</Text>
-          ) : null}
-        </View>
-        <View className="mt-[18px]">
-          <TextArea
-            label="Description (Optional)"
-            value={description}
-            onChangeText={(value) => {
-              setDescription(value);
-              if (descriptionError) setDescriptionError("");
-            }}
-          />
-          {descriptionError ? (
-            <Text className="mt-1 text-sm text-red-500">
-              {descriptionError}
-            </Text>
-          ) : null}
-        </View>
-      </ScrollView>
-      <PrimaryButton
-        disabled={isSaving}
-        label={
-          isSaving ? "Saving..." : isEditing ? "Save changes" : "Save note"
-        }
-        onPress={save}
-        className="absolute bottom-[120px] left-5 right-5"
-      />
+          </View>
+        </ScrollView>
+        <PrimaryButton
+          disabled={isSaving}
+          label={
+            isSaving ? "Saving..." : isEditing ? "Save changes" : "Save note"
+          }
+          onPress={save}
+          className="absolute bottom-[90px] left-5 right-5"
+        />
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
