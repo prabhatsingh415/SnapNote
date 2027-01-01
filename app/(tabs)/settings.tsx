@@ -6,6 +6,7 @@ import {
   Switch,
   ErrorCard,
   ConfirmDialog,
+  Loader,
 } from "../../src/components/ui";
 import SettingsGroup from "../../src/components/settings/SettingsGroup";
 import SettingsRow from "../../src/components/settings/SettingsRow";
@@ -68,6 +69,7 @@ export default function Settings() {
   >(null);
 
   const [deleting, setDeleting] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const accountDeleted = useRef(false);
 
@@ -121,14 +123,19 @@ export default function Settings() {
       };
     }, [user?.id, getFailedQueueCount])
   );
+
   const handleLogout = async () => {
+    if (loggingOut || deleting || !user?.id) return;
     try {
+      setLoggingOut(true);
       const { error } = await supabase.auth.signOut();
       await GoogleSignin.signOut();
       if (error) throw error;
     } catch {
       setError("Failed to log out. Please try again.");
       return;
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -232,6 +239,12 @@ export default function Settings() {
 
   return (
     <Screen>
+      {(deleting || loggingOut) && (
+        <Loader
+          message={deleting ? "Deleting account..." : "Logging out..."}
+          overlay
+        />
+      )}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 72 + 16 + 24 }}

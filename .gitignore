@@ -54,3 +54,8 @@ coverage/
 *.temp
 
 structure.txt
+
+# Supabase
+supabase/.temp/
+supabase/.branches/
+.env

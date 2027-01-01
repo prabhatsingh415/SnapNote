@@ -22,7 +22,7 @@ export default function AuthScreen() {
   const deviceTheme = useDeviceColorScheme();
 
   const theme =
-    selectedTheme === "system" ? (deviceTheme ?? "dark") : selectedTheme;
+    selectedTheme === "system" ? deviceTheme ?? "dark" : selectedTheme;
 
   const handleSignIn = async () => {
     try {

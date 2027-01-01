@@ -1,4 +1,6 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+/// <reference lib="deno.ns" />
+
+import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "note-images";
 const BATCH_SIZE = 100;
@@ -7,7 +9,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return Response.json(
       { error: "Method not allowed" },
-      { status: 405 }
+      { status: 405 },
     );
   }
 
@@ -16,7 +18,7 @@ Deno.serve(async (req: Request) => {
   if (!authHeader?.startsWith("Bearer ")) {
     return Response.json(
       { error: "Unauthorized" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -30,7 +32,7 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !secretKey) {
     return Response.json(
       { error: "Server configuration error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -42,16 +44,16 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-  
     const token = authHeader.slice(7);
 
-    const { data: authData, error: authError } =
-      await admin.auth.getUser(token);
+    const { data: authData, error: authError } = await admin.auth.getUser(
+      token,
+    );
 
     if (authError || !authData.user) {
       return Response.json(
         { error: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -59,8 +61,8 @@ Deno.serve(async (req: Request) => {
     const folder = userId;
 
     while (true) {
-      const { data: files, error: listError } =
-        await admin.storage.from(BUCKET).list(folder, {
+      const { data: files, error: listError } = await admin.storage.from(BUCKET)
+        .list(folder, {
           limit: BATCH_SIZE,
           offset: 0,
         });
@@ -74,11 +76,12 @@ Deno.serve(async (req: Request) => {
       }
 
       const paths = files.map(
-        (file) => `${folder}/${file.name}`
+        (file) => `${folder}/${file.name}`,
       );
 
-      const { error: storageError } =
-        await admin.storage.from(BUCKET).remove(paths);
+      const { error: storageError } = await admin.storage.from(BUCKET).remove(
+        paths,
+      );
 
       if (storageError) throw storageError;
     }
@@ -90,8 +93,7 @@ Deno.serve(async (req: Request) => {
 
     if (notesError) throw notesError;
 
-    const { error: deleteError } =
-      await admin.auth.admin.deleteUser(userId);
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
 
     if (deleteError) throw deleteError;
 
@@ -103,7 +105,7 @@ Deno.serve(async (req: Request) => {
 
     return Response.json(
       { error: "Account deletion failed" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 });
