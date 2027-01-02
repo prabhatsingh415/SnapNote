@@ -1,4 +1,4 @@
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import {
   Screen,
@@ -125,6 +125,8 @@ export default function Settings() {
       };
     }, [userId, getFailedQueueCount])
   );
+
+  const photo = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
 
   const handleLogout = async () => {
     if (loggingOut || deleting || !userId) return;
@@ -257,6 +259,21 @@ export default function Settings() {
         </Text>
 
         <SettingsGroup title="ACCOUNT">
+          <View className="items-center py-4 border-b border-light-line px-5 dark:border-dark-line ">
+            {!true ? (
+              <Image
+                source={{ uri: photo }}
+                resizeMode="cover"
+                className="h-[85px] w-[85px] rounded-full"
+              />
+            ) : (
+              <Image
+                source={require("../../assets/default-avatar.png")}
+                resizeMode="cover"
+                className="h-[85px] w-[85px] rounded-full"
+              />
+            )}
+          </View>
           <SettingsRow
             label="Name"
             value={user?.user_metadata?.full_name ?? user?.user_metadata?.name}

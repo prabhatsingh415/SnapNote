@@ -1,6 +1,8 @@
-import { Image, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import { Chip } from "../ui";
 import { LibraryHeaderProps } from "../../types/uiProp";
+import useAuthStore from "../../store/AuthStore";
+import { useRouter } from "expo-router";
 
 export default function LibraryHeader({
   theme,
@@ -8,6 +10,9 @@ export default function LibraryHeader({
   filter,
   onFilterChange,
 }: LibraryHeaderProps) {
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const photo = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
   return (
     <>
       <View className="px-5">
@@ -22,11 +27,24 @@ export default function LibraryHeader({
             className="h-[40px] w-[150px]"
           />
 
-          <View className="h-[44px] w-[44px] items-center justify-center rounded-full bg-light-fg dark:bg-dark-fg">
-            <Text className="font-bricolage-bold text-[16px] text-light-bg dark:text-dark-bg">
-              ME
-            </Text>
-          </View>
+          <Pressable
+            onPress={() => router.push("/settings")}
+            className="h-[44px] w-[44px] items-center justify-center rounded-full bg-light-fg dark:bg-dark-fg"
+          >
+            {photo ? (
+              <Image
+                source={{ uri: photo }}
+                resizeMode="cover"
+                className="h-[40px] w-[40px] rounded-full"
+              />
+            ) : (
+              <Image
+                source={require("../../../assets/default-avatar.png")}
+                resizeMode="cover"
+                className="h-[40px] w-[40px] rounded-full"
+              />
+            )}
+          </Pressable>
         </View>
 
         <Text className="mt-4 font-bricolage-bold text-[46px] leading-[46px] tracking-[-0.035em] text-light-fg dark:text-dark-fg">

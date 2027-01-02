@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LegalScreenProps } from "../../types/uiProp";
 export function Section({
@@ -107,7 +107,7 @@ export default function LegalScreen({
           <Text
             className={`mt-1 font-bricolage-bold text-[13px] text-light-fg dark:text-dark-fg`}
           >
-            December 2026
+            January 2027
           </Text>
         </View>
 
@@ -118,6 +118,23 @@ export default function LegalScreen({
         >
           {footerNote}
         </Text>
+
+        <Pressable
+          onPress={() =>
+            Linking.openURL("https://prabhatsingh-two.vercel.app/")
+          }
+          accessibilityRole="link"
+          accessibilityLabel="Visit Prabhat Singh's portfolio"
+          className="mt-4 items-center"
+        >
+          <Text className="font-bricolage-medium text-[11px] text-light-muted dark:text-dark-muted">
+            Designed & developed by
+          </Text>
+
+          <Text className="mt-1 font-bricolage-bold text-[13px] text-light-fg underline dark:text-dark-fg">
+            Prabhat Singh ↗
+          </Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
